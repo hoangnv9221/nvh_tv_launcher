@@ -34,7 +34,7 @@ Tải file APK mới nhất:
 
 https://github.com/hoangnv9221/nvh_tv_launcher/releases/latest/download/MyCleanTV-Launcher.apk
 
-Ảnh nền 4K gốc cũng có thể [tải riêng dưới dạng file zip](https://github.com/hoangnv9221/nvh_tv_launcher/releases/latest/download/MyCleanTV-Wallpapers-4K.zip). Ảnh nguồn nằm trong [launcher/app/src/main/assets/wallpapers](../launcher/app/src/main/assets/wallpapers).
+APK đã có sẵn 12 ảnh nền 4K. Ảnh gốc nằm trong [launcher/app/src/main/assets/wallpapers](../launcher/app/src/main/assets/wallpapers).
 
 APK do GitHub Actions dựng (xem mục [Tự dựng APK](#tự-dựng-apk)). Yêu cầu Android 8.0 trở lên (SDK 26).
 
