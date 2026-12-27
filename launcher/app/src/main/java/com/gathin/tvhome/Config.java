@@ -50,6 +50,11 @@ final class Config {
     static final String HOLIDAY_CHOICE_KEY = "holiday_choice";
     static final String CLOCK_FORMAT_KEY = "clock_format";
     /**
+     * Launcher settings' language: a tag such as "vi", or "" for the TV's own; unset follows the config's locale.
+     * The owner's language, not a look, so it outlives a theme push and "Follow theme".
+     */
+    static final String LANGUAGE_KEY = "language";
+    /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
      */
@@ -742,6 +747,7 @@ final class Config {
         int chosenColumns = choices.getInt("columns", columns);
         if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
         animations = choices.getBoolean("animations", animations);
+        locale = choices.getString(LANGUAGE_KEY, locale);
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
         // A theme can also switch the wallpaper off while the file is still there.

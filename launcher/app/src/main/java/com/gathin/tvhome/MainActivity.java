@@ -4123,6 +4123,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (LibraryApps.save(this, pkg, false)) reloadApps(false);
             else Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
         });
+        // Without the library to bring it back, Launcher settings lists the hidden apps.
+        else addSettingsMenuRow(rows, popup, R.string.hide_app, () -> {
+            boolean saved = LibraryApps.save(this, pkg, false);
+            if (saved) reloadApps(false);
+            Toast.makeText(this, saved ? R.string.hide_app_done : R.string.hidden_apps_failed, Toast.LENGTH_LONG).show();
+        });
         // Some firmware has no App info page at all; a row that only toasts "can't open" helps nobody.
         Intent info = SystemSettings.appInfo(this, pkg);
         if (info != null) addSettingsMenuRow(rows, popup, R.string.library_app_info, () -> open(info));

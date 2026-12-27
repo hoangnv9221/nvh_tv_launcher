@@ -51,8 +51,8 @@ import java.util.Set;
  */
 public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-    private static final String AMAZON_STORE = "com.amazon.venezia";
-    private static final String AMAZON_STORE_ACTION = "com.amazon.venezia.ade.FIND_LAUNCH";
+    static final String AMAZON_STORE = "com.amazon.venezia";
+    static final String AMAZON_STORE_ACTION = "com.amazon.venezia.ade.FIND_LAUNCH";
 
     interface TileListener {
         void onTileFocused(int position, View card);

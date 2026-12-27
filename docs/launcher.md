@@ -71,7 +71,7 @@ Click **Settings** for the TV's own settings. Hold OK on it for its menu:
 **The tile menu.** With `tile_menu` (on by default since 3.3), holding OK on a tile - or pressing the
 remote's Menu key - opens a small menu: **Add to dock** on a tile outside the dock, **Replace with
 another app** on one already in it (both with `dock_row`), then **Move**, **Remove from Home** (with the
-app library) and **App info** where the firmware has that page. Add to dock asks for a dock place and
+app library) or **Hide app** (without it; **Hidden apps** in Launcher settings brings it back) and **App info** where the firmware has that page. Add to dock asks for a dock place and
 swaps the app into it; Replace asks for the app instead, and the two swap places. Back goes a step back,
 and from the first step it leaves the menu. An empty dock place has no menu.
 
@@ -88,6 +88,10 @@ The launcher's own page has these rows, top to bottom:
   (`rows_below_dock`, `dock_opacity`).
 - **Clock**: **System** follows the TV's 12- or 24-hour setting; **12-hour** or **24-hour** sets the launcher's
   clocks (Home and the clock screensaver) to that, whatever the TV uses (`clock_format` in a theme).
+- **Language**: **System language** (the default) follows the TV; **Tiếng Việt** shows the launcher, and only
+  the launcher, in Vietnamese, for a TV without that language such as Fire TV.
+- **Hidden apps**: tick an app to take its tile off Home, untick it to bring the tile back. The app itself
+  stays installed and enabled.
 - **Wallpaper**: one picture from the theme's collection (or its `wallpaper.jpg`), **None**, or **Theme
   default**. A pick holds that picture and stops the rotation until you choose Theme default, press
   Follow theme, or push the theme again.
@@ -95,8 +99,8 @@ The launcher's own page has these rows, top to bottom:
 - **Animations** on or off.
 - **Open on start**, only with `open_on_start_choice`: Off, or an app that opens instead of Home the first
   time Home comes up after the TV starts. Once per boot, so Home and Back still reach the launcher.
-- **Follow theme (reset on-TV choices)**, which clears every choice above. Pushing or resetting a theme
-  clears them too.
+- **Follow theme (reset on-TV choices)**, which clears the choices above, except the language and the hidden apps.
+  Pushing or resetting a theme clears them too, with the same two exceptions.
 - **Choose default home** opens Android's home picker.
 
 **Change the default home:** Launcher settings and the optional Default-home tile

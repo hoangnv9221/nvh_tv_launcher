@@ -15,10 +15,13 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import java.io.File;
+import java.text.Collator;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Remote-friendly settings owned by the launcher; system settings stay one row away. */
 public final class LauncherSettingsActivity extends Activity {
@@ -37,6 +40,10 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] columnChoices = new TextView[4];
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
+    /** "" is the TV's own language. */
+    private static final String[] LANGUAGES = {"", "vi"};
+    private final TextView[] languageChoices = new TextView[LANGUAGES.length];
+    private TextView hiddenAppsChoice;
     private TextView wallpaperChoice;
     private TextView holidayChoice;
     private boolean wallpaperFromStorage;
@@ -88,6 +95,20 @@ public final class LauncherSettingsActivity extends Activity {
                 refresh();
             });
         }
+        int[] languageIds = {R.id.languageSystem, R.id.languageVietnamese};
+        for (int i = 0; i < languageIds.length; i++) {
+            final String value = LANGUAGES[i];
+            languageChoices[i] = findViewById(languageIds[i]);
+            languageChoices[i].setSelected(value.equals(config.locale));
+            languageChoices[i].setOnClickListener(v -> {
+                if (v.isSelected()) return;
+                choices.edit().putString(Config.LANGUAGE_KEY, value).apply();
+                changed();
+                recreate();   // attachBaseContext takes the new language
+            });
+        }
+        hiddenAppsChoice = findViewById(R.id.hiddenAppsChoice);
+        hiddenAppsChoice.setOnClickListener(v -> showHiddenAppsPicker());
         // Mirror text alignment without globally opting the launcher into RTL. Numeric rows
         // still need explicit ordering in Android's no-supportsRtl compatibility mode.
         if (getResources().getBoolean(R.bool.rtl_menu_bar))
@@ -95,6 +116,7 @@ public final class LauncherSettingsActivity extends Activity {
         if (getResources().getBoolean(R.bool.rtl_app_grid)) {
             reverseRow(columnChoices);
             reverseRow(clockChoices);
+            reverseRow(languageChoices);
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
@@ -299,6 +321,59 @@ public final class LauncherSettingsActivity extends Activity {
                     refresh();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /**
+     * Every app Home has or had a tile for, ticked when hidden. Back or OK closes the list; each tick is saved at
+     * once. Apps the config hides (hidden_apps) stay out: they are no choice of the owner's.
+     */
+    private void showHiddenAppsPicker() {
+        Config config = Config.load(this);
+        PackageManager pm = getPackageManager();
+        Set<String> removed = LibraryApps.loadRemoved(this);
+        Set<String> added = new HashSet<>(LibraryApps.load(this));
+        added.addAll(config.libraryApps);
+        Set<String> seen = new HashSet<>();
+        List<String[]> apps = new ArrayList<>();
+        List<ResolveInfo> found = new ArrayList<>(pm.queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0));
+        ResolveInfo store = pm.resolveActivity(
+                new Intent(AppAdapter.AMAZON_STORE_ACTION).setPackage(AppAdapter.AMAZON_STORE), 0);
+        if (store != null) found.add(store);
+        int tvEntries = found.size();
+        found.addAll(pm.queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
+        for (int i = 0; i < found.size(); i++) {
+            ResolveInfo r = found.get(i);
+            if (r.activityInfo == null || !r.activityInfo.exported) continue;
+            String pkg = r.activityInfo.packageName;
+            boolean listed = removed.contains(pkg)
+                    || LibraryApps.visible(i < tvEntries, config.hiddenApps.contains(pkg), added.contains(pkg));
+            if (pkg.equals(getPackageName()) || !listed || !seen.add(pkg)) continue;
+            String label = config.appLabels.get(pkg);
+            apps.add(new String[]{Cards.cleanLabel(label != null ? label : String.valueOf(r.loadLabel(pm)), pkg), pkg});
+        }
+        Collator collator = Collator.getInstance();
+        Collections.sort(apps, (a, b) -> collator.compare(a[0], b[0]));
+        String[] labels = new String[apps.size()];
+        boolean[] hidden = new boolean[apps.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = apps.get(i)[0];
+            hidden[i] = removed.contains(apps.get(i)[1]);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hidden_apps_title)
+                .setMultiChoiceItems(labels, hidden, (dialog, which, hide) -> {
+                    if (LibraryApps.save(this, apps.get(which)[1], !hide)) {
+                        changed();
+                        return;
+                    }
+                    hidden[which] = !hide;
+                    ((AlertDialog) dialog).getListView().setItemChecked(which, !hide);
+                    Toast.makeText(this, R.string.hidden_apps_failed, Toast.LENGTH_LONG).show();
+                })
+                .setPositiveButton(android.R.string.ok, null)
                 .show();
     }
 

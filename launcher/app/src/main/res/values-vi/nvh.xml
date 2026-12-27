@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nvh_credit">MyCleanTV Launcher, phát triển từ CleanYourTV của Gathin (giấy phép MIT)</string>
+    <string name="language_label">Ngôn ngữ</string>
+    <string name="language_system">Ngôn ngữ hệ thống</string>
+    <string name="hidden_apps_label">Ứng dụng đã ẩn</string>
+    <string name="hidden_apps_title">Ứng dụng đã ẩn (đánh dấu để ẩn)</string>
+    <string name="hidden_apps_failed">Không lưu được lựa chọn ẩn ứng dụng</string>
+    <string name="hide_app">Ẩn ứng dụng</string>
+    <string name="hide_app_done">Đã ẩn ứng dụng. Muốn hiện lại: Cài đặt launcher, rồi chọn Ứng dụng đã ẩn.</string>
 </resources>
