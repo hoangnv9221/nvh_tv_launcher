@@ -339,7 +339,7 @@
     <!-- The dock as its own row: a lighter band, no names under the tiles, parked low on the screen with the top
          shelf above it. false makes the dock apps simply the first tiles of one plain grid (still in dock_apps
          order, no empty slots), with names under every tile and the glow behind every focused tile. -->
-    <bool name="dock_row">true</bool>
+    <bool name="dock_row">false</bool>
     <!-- Inputs, Wi-Fi and Settings folded into one round gear at the top right, like Google TV: OK drops a menu
          with the three, hold OK keeps the launcher menu. Off by default; a theme can set "top_menu": true. -->
     <bool name="top_menu">false</bool>
@@ -427,24 +427,25 @@
     <!-- With dock_row off, Home opens on the first row alone, at the bottom of the screen; Down brings in one row at a
          time. This is how much of the next row's tiles shows below the focused row, in percent (1 to 50). 0 starts
          the rows under the clock, as many as fit. A theme can set it ("next_row_peek"). -->
-    <integer name="next_row_peek">0</integer>
+    <integer name="next_row_peek">15</integer>
     <!-- Right on the last tile of a row goes to the first tile of the next row, Left on the first tile to the last of
          the row above, and the two ends of the grid meet. Off, a row ends there. A theme can set it ("row_wrap"). -->
-    <bool name="row_wrap">false</bool>
+    <bool name="row_wrap">true</bool>
     <!-- Wallpapers decode as RGB_565 (2 bytes a pixel, 4 MB at 1080p), which bands dark gradients such as a night
          sky, most of all under wallpaper_dim. true decodes them in 32-bit colour: 8 MB, for TVs with 2 GB or more. -->
-    <bool name="wallpaper_true_color">false</bool>
+    <bool name="wallpaper_true_color">true</bool>
     <!-- Rotating wallpapers: show each picture's name under the top-right buttons, from a captions.txt next to the
          pictures in wallpapers/ ("01-dusk.jpg<TAB>Dusk over the peaks", one per line). A picture without a line
          shows no name. Can also be set with "wallpaper_captions": true in a theme's config.json. -->
     <bool name="wallpaper_captions">false</bool>
     <!-- Holiday and season themes by date: focus glow, greeting, tinted top-bar buttons, a short drift of petals or snow, and the
-         picture wallpapers/holiday-{theme}.webp when the theme folder has one (names in HolidayTheme.java). Launcher
+         picture wallpapers/holiday-{theme}.webp from the theme folder (names in HolidayTheme.java), or the launcher's own
+         from assets/wallpapers when the theme has no wallpaper at all. Launcher
          settings then offers Automatic, Off or one theme by hand. Can also be set with "holiday_themes" in a theme. -->
-    <bool name="holiday_themes">false</bool>
+    <bool name="holiday_themes">true</bool>
     <!-- Launcher settings > Wallpaper can also browse the TV's own pictures (storage and USB) and keep a copy of one.
          Android asks for read access when the browser opens. Can also be set with "wallpaper_from_storage" in a theme. -->
-    <bool name="wallpaper_from_storage">false</bool>
+    <bool name="wallpaper_from_storage">true</bool>
     <!-- Rotating wallpapers grouped by the time of day, as JSON: {"morning": [file names], "evening": [...],
          "night": [...]}. While set, the rotation picks only from the group that fits now: morning from sunrise to
          noon, evening until half an hour after sunset, night the rest, with the sun at latitude and longitude (07:00
@@ -463,7 +464,7 @@
 
     <!-- The focused dock app's name in large type above the dock. false keeps only the glow, which leaves room
          for bigger tiles when rows_below_dock is 2 or 3. -->
-    <bool name="dock_title">true</bool>
+    <bool name="dock_title">false</bool>
 
     <!-- Tiles per row in the grid; the dock always has this many slots. Tiles are 180dp wide at 4 columns and
          shrink to fit from 5 up (about 144dp at 5, 117dp at 6 on a 1080p TV). -->
@@ -577,9 +578,9 @@
          dock, without cinematic_home. Can also be set with "app_glow": true in a theme's config.json. -->
     <bool name="app_glow">false</bool>
     <!-- The rows fade out as they scroll up under the clock, instead of being cut off at a hard line (TopFade).
-         The grid then draws into a hardware layer, about 6 MB of graphics memory at 1080p, so it is off by default.
+         The grid then draws into a hardware layer, about 6 MB of graphics memory at 1080p, so a TV short on memory can turn it off.
          Can also be set with "fade_rows": true in a theme's config.json. -->
-    <bool name="fade_rows">false</bool>
+    <bool name="fade_rows">true</bool>
     <!-- Minutes Home may sit untouched before it shows the clock screensaver (ClockActivity); 0 turns it off.
          Unlike the system screensaver this never starts over live TV or an app, which matters on TVs whose
          Live TV window does not keep the screen on (CVTE): there the system screensaver would start in the

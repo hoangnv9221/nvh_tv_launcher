@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
 import java.time.LocalDate;
 import org.junit.Test;
 
@@ -120,6 +121,14 @@ public class HolidayThemeTest {
         assertEquals(HolidayTheme.CHRISTMAS, HolidayTheme.resolve(true, null, christmas));
         assertEquals(HolidayTheme.CHRISTMAS, HolidayTheme.resolve(true, "removed-theme", christmas));
         assertEquals("", HolidayTheme.resolve(false, HolidayTheme.TET, christmas));
+    }
+
+    @Test
+    public void everyThemeHasItsPictureInTheApk() {
+        for (String theme : HolidayTheme.ALL) {
+            File picture = new File("src/main/assets/wallpapers", HolidayTheme.PICTURE_PREFIX + theme + ".webp");
+            assertTrue(picture.getPath(), picture.length() > 0);
+        }
     }
 
     @Test

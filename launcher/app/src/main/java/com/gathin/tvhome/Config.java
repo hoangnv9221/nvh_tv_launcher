@@ -16,6 +16,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -787,6 +788,10 @@ final class Config {
             festival = Festival.holiday(holidayTheme);
             // A wallpaper picked on the TV stays; only the theme's own makes way.
             File picture = chosen == null ? holidayPicture(dir, holidayTheme) : null;
+            // The launcher's own picture, unless the theme brings a wallpaper or asks for none.
+            if (picture == null && chosen == null && wallpaperEnabled && wallpapers.isEmpty()) {
+                picture = builtInPicture(ctx, holidayTheme);
+            }
             if (picture != null) {
                 wallpapers.clear();
                 wallpapers.add(picture);
@@ -885,6 +890,32 @@ final class Config {
             if (file != null && file.isFile() && file.length() > 0) return file;
         }
         return null;
+    }
+
+    /**
+     * The picture the APK carries for a holiday theme (assets/wallpapers), copied out to a file because wallpapers
+     * are read from files; or null. Only the one in use is kept.
+     */
+    private static File builtInPicture(Context ctx, String theme) {
+        String name = HolidayTheme.PICTURE_PREFIX + theme + ".webp";
+        File dir = new File(ctx.getFilesDir(), "builtin");
+        File file = new File(dir, name);
+        File partial = new File(dir, "partial");
+        try (InputStream in = ctx.getAssets().open("wallpapers/" + name)) {
+            // available() is the whole asset here: another size is a picture an app update replaced.
+            if (file.length() > 0 && file.length() == in.available()) return file;
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) f.delete();
+            dir.mkdirs();
+            try (OutputStream out = new FileOutputStream(partial)) {
+                byte[] buffer = new byte[64 * 1024];
+                for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            }
+            return partial.renameTo(file) ? file : null;
+        } catch (IOException e) {
+            partial.delete();   // a full disk: Home keeps its sky
+            return null;
+        }
     }
 
     private static String fileStamp(File file) {

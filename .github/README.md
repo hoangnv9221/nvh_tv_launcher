@@ -2,7 +2,7 @@
 
 ![MyCleanTV Launcher](../docs/mycleantv-banner.png)
 
-MyCleanTV Launcher là màn hình chính (launcher) cho Android TV và Google TV, thay thế giao diện Home của hãng. Launcher có lưới ứng dụng, thanh dock với các ứng dụng truyền hình và giải trí phổ biến tại Việt Nam, hình nền và giao diện theo mùa lễ. Không có quyền truy cập mạng, không gửi dữ liệu đi đâu.
+MyCleanTV Launcher là màn hình chính (launcher) cho Android TV và Google TV, thay thế giao diện Home của hãng. Launcher có lưới ứng dụng, hàng đầu với các ứng dụng truyền hình và giải trí phổ biến tại Việt Nam, hình nền và giao diện theo mùa lễ. Không có quyền truy cập mạng, không gửi dữ liệu đi đâu.
 
 Ứng dụng chạy trên Android 8.0 trở lên. Hướng dẫn cài đặt và tùy chỉnh chi tiết nằm trong [../docs/launcher.md](../docs/launcher.md).
 
@@ -16,13 +16,14 @@ MyCleanTV Launcher được xây dựng trên [CleanYourTV](https://github.com/G
 
 Các thay đổi trong mã nguồn so với CleanYourTV:
 
-- **Dock ứng dụng Việt Nam:** dock mặc định gồm Live TV (`com.android.tv`), YouTube, FPT Play, VTVgo, TV360 và Disney+ (thay cho Netflix, Prime Video và Hotstar).
+- **Ứng dụng Việt Nam đứng đầu:** hàng đầu tiên mặc định gồm Live TV (`com.android.tv`), YouTube, FPT Play, VTVgo, TV360 và Disney+ (thay cho Netflix, Prime Video và Hotstar).
 - **Lưới 6 cột** thay cho 4 cột.
 - **Ngày âm lịch bật mặc định** dưới đồng hồ.
 - **Nút trên thanh trên dạng biểu tượng tròn:** Wi-Fi, Cài đặt và Inputs chỉ hiện biểu tượng.
-- **Giao diện theo mùa lễ** (`holiday_themes`): Tết, Trung thu, Halloween, Giáng sinh và các mùa trong năm, có cánh hoa, tuyết hoặc lá rơi. Tắt mặc định.
-- **Chọn hình nền từ bộ nhớ TV** (`wallpaper_from_storage`): duyệt ảnh trong bộ nhớ trong hoặc USB, giữ một bản 1080p trong thư mục của launcher. Tắt mặc định.
-- **Tên ứng dụng ở dock** (`dock_names`), **hàng kế tiếp hiện một phần** (`next_row_peek`) và **đi sang hàng kế tiếp bằng phím phải/trái** (`row_wrap`): đều tắt mặc định.
+- **Giao diện theo mùa lễ** (`holiday_themes`): Tết, Trung thu, Halloween, Giáng sinh và các mùa trong năm, có cánh hoa, tuyết hoặc lá rơi và **12 ảnh nền 4K có sẵn trong APK**. Bật mặc định, tự đổi theo ngày; đổi hoặc tắt bằng nút bảng màu trên thanh trên.
+- **Chọn hình nền từ bộ nhớ TV** (`wallpaper_from_storage`): duyệt ảnh trong bộ nhớ trong hoặc USB, giữ một bản 1080p trong thư mục của launcher. Bật mặc định; Android chỉ hỏi quyền đọc ảnh khi bạn mở mục này.
+- **Bỏ thanh dock riêng** (`dock_row`): mọi ứng dụng nằm trong một lưới đều nhau, hàng kế tiếp hiện một phần (`next_row_peek`), phím phải/trái đi sang hàng kế tiếp (`row_wrap`), các hàng mờ dần dưới đồng hồ (`fade_rows`). Đặt `dock_row` thành `true` nếu muốn có lại thanh dock.
+- **Tên ứng dụng ở dock** (`dock_names`): tắt mặc định.
 - **Nút Tín hiệu** trên thanh trên, chỉ dùng khi TV có ứng dụng riêng `local.channellogo`.
 
 Các thiết lập trên đều lấy từ `launcher/app/src/main/res/values/config.xml` và [../themes/README.md](../themes/README.md). Mục nào tắt mặc định thì phải bật trong `config.xml` hoặc trong `config.json` của chủ đề.
@@ -32,6 +33,8 @@ Các thiết lập trên đều lấy từ `launcher/app/src/main/res/values/con
 Tải file APK mới nhất:
 
 https://github.com/hoangnv9221/nvh_tv_launcher/releases/latest/download/MyCleanTV-Launcher.apk
+
+Ảnh nền 4K gốc cũng có thể [tải riêng dưới dạng file zip](https://github.com/hoangnv9221/nvh_tv_launcher/releases/latest/download/MyCleanTV-Wallpapers-4K.zip). Ảnh nguồn nằm trong [launcher/app/src/main/assets/wallpapers](../launcher/app/src/main/assets/wallpapers).
 
 APK do GitHub Actions dựng (xem mục [Tự dựng APK](#tự-dựng-apk)). Yêu cầu Android 8.0 trở lên (SDK 26).
 

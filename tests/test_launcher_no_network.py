@@ -57,7 +57,7 @@ SHIPPED = {
     "yandex.tv.permission.ACCESS_TV_SOURCE",
     # Hisense's Launch Management lists only apps that request it (#3304); BootListing does nothing at boot.
     "android.permission.RECEIVE_BOOT_COMPLETED",
-    # wallpaper_from_storage (off by default): the picture browser in Launcher settings asks when it opens.
+    # wallpaper_from_storage: the picture browser in Launcher settings asks when it opens.
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.READ_MEDIA_IMAGES",
 }

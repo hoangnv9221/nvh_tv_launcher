@@ -100,6 +100,8 @@ jobs:
           name="MyCleanTV-Launcher-${version}${suffix}.apk"
           mkdir -p dist
           cp "$apk" "dist/$name"
+          # The original 4K pictures on their own, laid out as a theme folder's wallpapers/ (WebP: stored, not deflated).
+          (cd launcher/app/src/main/assets && zip -q -0 -r "$GITHUB_WORKSPACE/dist/MyCleanTV-Wallpapers-4K.zip" wallpapers)
           {
             echo "## $name"
             echo
@@ -120,7 +122,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mycleantv-launcher-apk
-          path: dist/*.apk
+          path: dist/*
           if-no-files-found: error
       - name: Remove the signing key
         if: always()
@@ -155,14 +157,16 @@ jobs:
           cd dist
           versioned=$(ls MyCleanTV-Launcher-*.apk)
           cp "$versioned" MyCleanTV-Launcher.apk
-          sha256sum "$versioned" MyCleanTV-Launcher.apk > "$versioned.sha256"
+          sha256sum "$versioned" MyCleanTV-Launcher.apk MyCleanTV-Wallpapers-4K.zip > "$versioned.sha256"
           cat > notes.md <<'NOTES'
           MyCleanTV Launcher, phát triển từ [CleanYourTV](https://github.com/Gathin23/cleanyourtv) của Gathin (giấy phép MIT).
 
           Yêu cầu: Android 8.0 trở lên (SDK 26).
 
+          APK đã có sẵn 12 ảnh nền 4K theo ngày lễ và mùa. `MyCleanTV-Wallpapers-4K.zip` là chính các ảnh đó, để tải riêng.
+
           Bản mới nhất luôn tải được tại `/releases/latest/download/MyCleanTV-Launcher.apk`.
           NOTES
-          gh release create "$TAG" "$versioned" MyCleanTV-Launcher.apk "$versioned.sha256" \
+          gh release create "$TAG" "$versioned" MyCleanTV-Launcher.apk MyCleanTV-Wallpapers-4K.zip "$versioned.sha256" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
             --title "MyCleanTV Launcher $TAG" --notes-file notes.md
