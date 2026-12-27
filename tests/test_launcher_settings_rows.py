@@ -3,11 +3,10 @@
 The section moved out of the README into docs/launcher.md, which the README's launcher section links.
 
 The rows are read from the screen, not from a list kept here. `activity_launcher_settings.xml` carries
-each row, and the three rows whose label the code writes (`wallpaperChoice`, `animationsChoice`,
-`advancedChoice`) take the string `LauncherSettingsActivity.refresh()` sets on them. So a row added to
+each row, and the rows whose label the code writes (`wallpaperChoice`, `animationsChoice`) take the string `LauncherSettingsActivity.refresh()` sets on them. So a row added to
 the screen without a README line fails in CI, while rewording a README line stays free as long as the
-row's own label - the text the TV shows - is still there. The numbers next to the rows (4 to 7, 0 to 3,
-the four dock opacities) come from the same two files.
+row's own label - the text the TV shows - is still there. The numbers next to the rows (4 to 7) come from
+the same two files.
 """
 import re
 import unittest
@@ -135,7 +134,7 @@ class ScreenRows(unittest.TestCase):
 
     def test_screen_rows_are_read(self):
         """The screen has its rows, and each one resolved to the label the TV shows."""
-        self.assertGreaterEqual(len(self.rows), 9, self.rows)
+        self.assertGreaterEqual(len(self.rows), 8, self.rows)
         labels = [label for _, label in self.rows]
         self.assertEqual(len(labels), len(set(labels)), labels)
         for row_id, label in self.rows:
@@ -147,15 +146,9 @@ class ScreenRows(unittest.TestCase):
 
     def test_readme_names_the_numbers_under_each_row(self):
         columns = numbered("columns_label", self.layout_text)
-        under_dock = numbered("rows_below_dock_label", self.layout_text)
         self.assertEqual(columns, ["4", "5", "6", "7"])
-        self.assertEqual(under_dock, ["0", "1", "2", "3"])
-        opacities = re.search(r"DOCK_OPACITIES\s*=\s*\{([0-9,\s]+)\}", self.activity_text).group(1)
-        opacities = [value.strip() for value in opacities.split(",") if value.strip()]
         section = normalise(self.section)
         self.assertIn("%s, %s, %s or %s" % tuple(columns), section)
-        self.assertIn("%s to %s" % (under_dock[0], under_dock[-1]), section)
-        self.assertIn("%s%%, %s%%, %s%% or %s%%" % tuple(opacities), section)
 
     def test_a_row_the_readme_leaves_out_is_reported(self):
         rows = [("reorderChoice", "Reorder apps"), ("walls", "Wallpaper")]

@@ -20,6 +20,10 @@
         tools:ignore="ProtectedPermissions" />
     <!-- Only so Hisense's Launch Management can list the launcher (BootListing below); nothing runs at boot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- wallpaper_from_storage: Launcher settings > Wallpaper browses the TV's pictures. Asked for only when that
+         browser opens; the chosen picture is copied into the launcher's own files. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <!-- YaOS (Yandex TV OS): HDMI, AV and the tuner all play in com.yandex.tv.live, whose activities require
          this permission (protection level normal, so it is granted at install). Ignored on other TVs. -->
     <uses-permission android:name="yandex.tv.permission.ACCESS_TV_SOURCE" />
@@ -29,6 +33,8 @@
     <queries>
         <!-- Fire TV: the Appstore advertises only a LAUNCHER activity, so it is added to the grid separately. -->
         <package android:name="com.amazon.venezia" />
+        <!-- The signal button: the Channel logo app and its state provider. -->
+        <package android:name="local.channellogo" />
         <!-- The standard settings handlers, so package visibility doesn't hide them and send the pills to a vendor fallback by mistake. -->
         <intent>
             <action android:name="android.settings.SETTINGS" />
@@ -79,7 +85,7 @@
          name contains a colon: Xiaomi MFTP0 (Android 9) PowerManagerService's STR handler skips
          processes with a colon in canBeKilledBySTR, so the launcher survives standby (#1434). -->
     <application
-        android:label="@string/app_name"
+        android:label="@string/nvh_app_name"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
         android:theme="@style/Theme.TvHome"
@@ -117,6 +123,11 @@
 
         <activity
             android:name=".LauncherSettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape" />
+        <activity
+            android:name=".WallpaperBrowserActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape" />
@@ -267,7 +278,7 @@
         <service
             android:name=".InputKeyService"
             android:exported="false"
-            android:label="@string/app_name"
+            android:label="@string/nvh_app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

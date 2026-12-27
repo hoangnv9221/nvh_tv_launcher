@@ -17,6 +17,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -41,9 +42,11 @@ final class Config {
     static final String FILE_NAME = "config.json";
     static final String WALLPAPER_NAME = "wallpaper.jpg";
     static final String SETTINGS_NAME = "launcher_settings";
-    static final String ROWS_BELOW_DOCK_KEY = "rows_below_dock";
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
-    static final String DOCK_OPACITY_KEY = "dock_opacity";
+    /** The wallpaper choice for the picture copied from the TV's storage; unlike the others it outlives a theme push. */
+    static final String WALLPAPER_MINE = "@mine";
+    /** Launcher settings' holiday theme: a {@link HolidayTheme}, or off; unset is automatic. Outlives a theme push. */
+    static final String HOLIDAY_CHOICE_KEY = "holiday_choice";
     static final String CLOCK_FORMAT_KEY = "clock_format";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
@@ -123,6 +126,13 @@ final class Config {
     final boolean launcherSettingsButton;
     /** Names under every tile, dimmed until focused (config.xml always_show_names); the dock band grows for them. */
     final boolean alwaysShowNames;
+    /** The focused dock tile shows its name under its banner (config.xml dock_names), below the band when there is one. */
+    final boolean dockNames;
+    /** With dock_row off, only the focused row and those above it show in full; the next one shows this much of its
+     *  tiles' height, in percent (config.xml next_row_peek). 0: the rows start under the clock. */
+    final int nextRowPeek;
+    /** Left/Right past the end of a row goes on to the next or previous row, round the whole grid (config.xml row_wrap). */
+    final boolean rowWrap;
     /** Reorder button in the top bar (config.xml reorder_button); the Settings long-press menu offers it either way. */
     final boolean reorderButton;
     /** Show the Wi-Fi/Ethernet pill in the top bar (config.xml, show_network_pill). */
@@ -282,6 +292,14 @@ final class Config {
     final boolean headerWhite;
     /** The clock screensaver over Home's wallpaper instead of the black glow (config.xml, clock_wallpaper). */
     final boolean clockWallpaper;
+    /** Holiday and season themes by date (config.xml, holiday_themes). */
+    final boolean holidayThemes;
+    /** The holiday theme for today or chosen by hand, or "". A theme's own active festival can still replace it. */
+    final String holidayTheme;
+    /** Home's wallpaper is a holiday theme's picture or the owner's own: the focused app's glow would only tint it. */
+    final boolean plainPicture;
+    /** Launcher settings can take a wallpaper from the TV's storage (config.xml, wallpaper_from_storage). */
+    final boolean wallpaperFromStorage;
     /** How dark the clock screensaver's wallpaper is, 0 to 90 % (config.xml, clock_wallpaper_dim). */
     final int clockWallpaperDim;
     /** The clock screensaver's coloured glow; false leaves the clock on plain black, e.g. for an OLED (config.xml, clock_glow). */
@@ -296,7 +314,7 @@ final class Config {
                    Map<String, String> appBanners, String sourcePanelService, String sourcePanelAction,
                    String sourcePanelExtra, boolean coocaaSources, String inputAction, List<String> inputSources,
                    String inputUriScheme, int columns, int rowsBelowDock, boolean animations, boolean advancedEffects,
-                   boolean shamsiDate, String greetingName, boolean moduleCards, boolean reducedMotion, boolean bootToLiveTv, boolean openOnStartChoice, boolean dockTitle, boolean dockRow, boolean topMenu, boolean launcherSettingsButton, boolean reorderButton, boolean showNetworkPill, boolean showInputsPill, boolean iconOnlyButtons, boolean iconOnlyInputs, boolean libraryButton, boolean showLibraryPill, int wifiLabelWidth, boolean alwaysShowNames, boolean wallpaperTrueColor, boolean focusOvershoot, String vpnApp,
+                   boolean shamsiDate, String greetingName, boolean moduleCards, boolean reducedMotion, boolean bootToLiveTv, boolean openOnStartChoice, boolean dockTitle, boolean dockRow, boolean topMenu, boolean launcherSettingsButton, boolean reorderButton, boolean showNetworkPill, boolean showInputsPill, boolean iconOnlyButtons, boolean iconOnlyInputs, boolean libraryButton, boolean showLibraryPill, int wifiLabelWidth, boolean alwaysShowNames, boolean dockNames, int nextRowPeek, boolean rowWrap, boolean wallpaperTrueColor, boolean focusOvershoot, String vpnApp,
                    boolean showHomeSettingsShortcut, boolean showStats, String gameDay, boolean appLibrary, boolean appLibrarySelection, boolean libraryOkOpens, boolean uniformTiles, int backgroundColor, int skyIntensity,
                    int[] settingsKeycodes, boolean settingsKeyPanel, boolean restoreKeyServices, boolean wallpaperEnabled, File wallpaper, List<File> wallpapers,
                    int wallpaperRotationMinutes, int wallpaperDim, int dockOpacity, String wallpaperOrder, boolean overlayApplied,
@@ -306,7 +324,8 @@ final class Config {
                    boolean handleViewInputs, boolean tileMenu, boolean dockEvenPadding, boolean dockBand, boolean cinematicDots, boolean cinematicWhiteFocus, boolean wifiStatusColor, int cinematicScrim, int cinematicArt,
                    Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough, boolean consumeVolumeKeys, boolean volumePausesFilter, boolean homeIgnoreChannelKeys, boolean powerOnHome, boolean waitStorage, boolean homeLongPressHome, boolean wifiStatusWarnings, List<String> topBarApps, boolean showGreeting, boolean headerWhite, boolean clockWallpaper, int clockWallpaperDim, boolean clockGlow, String glassStyle, boolean singleRow, boolean dockBandAll, boolean lunarDate, int lunarUtcOffset, boolean dateBelowClock, boolean vpnPill, String locale, boolean powerOnHomeAlways, boolean inputsConnectedOnly, boolean inputsCecStateOnly,
                    int openOnStartNetworkWait, boolean openOnStartOnWake, boolean iconOnlyVpn, String clockFormat, boolean backOpensClock, boolean glowSnap,
-                   boolean settingsKeyClearTask, boolean powerMenuViaSettings, boolean settingsButtonPanel) {
+                   boolean settingsKeyClearTask, boolean powerMenuViaSettings, boolean settingsButtonPanel,
+                   boolean holidayThemes, String holidayTheme, boolean plainPicture, boolean wallpaperFromStorage) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -364,6 +383,9 @@ final class Config {
         this.showLibraryPill = showLibraryPill;
         this.wifiLabelWidth = wifiLabelWidth;
         this.alwaysShowNames = alwaysShowNames;
+        this.dockNames = dockNames;
+        this.nextRowPeek = nextRowPeek;
+        this.rowWrap = rowWrap;
         this.wallpaperTrueColor = wallpaperTrueColor;
         this.focusOvershoot = focusOvershoot;
         this.vpnApp = vpnApp;
@@ -422,6 +444,10 @@ final class Config {
         this.showGreeting = showGreeting;
         this.headerWhite = headerWhite;
         this.clockWallpaper = clockWallpaper;
+        this.holidayThemes = holidayThemes;
+        this.holidayTheme = holidayTheme;
+        this.plainPicture = plainPicture;
+        this.wallpaperFromStorage = wallpaperFromStorage;
         this.clockWallpaperDim = clockWallpaperDim;
         this.clockGlow = clockGlow;
         this.singleRow = singleRow;
@@ -511,6 +537,9 @@ final class Config {
         boolean showLibraryPill = res.getBoolean(R.bool.show_library_pill);
         int wifiLabelWidth = res.getInteger(R.integer.wifi_label_width);
         boolean alwaysShowNames = res.getBoolean(R.bool.always_show_names);
+        boolean dockNames = res.getBoolean(R.bool.dock_names);
+        int nextRowPeek = res.getInteger(R.integer.next_row_peek);
+        boolean rowWrap = res.getBoolean(R.bool.row_wrap);
         boolean wallpaperTrueColor = res.getBoolean(R.bool.wallpaper_true_color);
         boolean focusOvershoot = res.getBoolean(R.bool.focus_overshoot);
         boolean wallpaperCaptions = res.getBoolean(R.bool.wallpaper_captions);
@@ -568,6 +597,8 @@ final class Config {
         boolean showGreeting = res.getBoolean(R.bool.show_greeting);
         boolean headerWhite = res.getBoolean(R.bool.header_white);
         boolean clockWallpaper = res.getBoolean(R.bool.clock_wallpaper);
+        boolean holidayThemes = res.getBoolean(R.bool.holiday_themes);
+        boolean wallpaperFromStorage = res.getBoolean(R.bool.wallpaper_from_storage);
         int clockWallpaperDim = res.getInteger(R.integer.clock_wallpaper_dim);
         boolean clockGlow = res.getBoolean(R.bool.clock_glow);
         String glassStyle = res.getString(R.string.glass_style);
@@ -631,6 +662,9 @@ final class Config {
             showLibraryPill = bool(json, "show_library_pill", showLibraryPill);
             wifiLabelWidth = integer(json, "wifi_label_width", wifiLabelWidth, 0, 300);
             alwaysShowNames = bool(json, "always_show_names", alwaysShowNames);
+            dockNames = bool(json, "dock_names", dockNames);
+            nextRowPeek = integer(json, "next_row_peek", nextRowPeek, 0, 50);
+            rowWrap = bool(json, "row_wrap", rowWrap);
             wallpaperTrueColor = bool(json, "wallpaper_true_color", wallpaperTrueColor);
             focusOvershoot = bool(json, "focus_overshoot", focusOvershoot);
             wallpaperCaptions = bool(json, "wallpaper_captions", wallpaperCaptions);
@@ -688,6 +722,8 @@ final class Config {
             showGreeting = bool(json, "show_greeting", showGreeting);
             headerWhite = bool(json, "header_white", headerWhite);
             clockWallpaper = bool(json, "clock_wallpaper", clockWallpaper);
+            holidayThemes = bool(json, "holiday_themes", holidayThemes);
+            wallpaperFromStorage = bool(json, "wallpaper_from_storage", wallpaperFromStorage);
             clockWallpaperDim = integer(json, "clock_wallpaper_dim", clockWallpaperDim, 0, 90);
             clockGlow = bool(json, "clock_glow", clockGlow);
             singleRow = bool(json, "single_row", singleRow);
@@ -704,10 +740,7 @@ final class Config {
         if (mounted) syncThemeChoices(choices, dir, file);
         int chosenColumns = choices.getInt("columns", columns);
         if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
-        int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
-        if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
         animations = choices.getBoolean("animations", animations);
-        advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
         // A theme can also switch the wallpaper off while the file is still there.
@@ -716,7 +749,6 @@ final class Config {
         int rotationMinutes = json == null ? 0 : integer(json, "wallpaper_rotation_minutes", 0, 0, 1440);
         int wallpaperDim = json == null ? 0 : integer(json, "wallpaper_dim", 0, 0, 90);
         int dockOpacity = json == null ? 100 : integer(json, "dock_opacity", 100, 30, 100);
-        dockOpacity = chosenDockOpacity(choices.getInt(DOCK_OPACITY_KEY, -1), dockOpacity);
         clockFormat = choices.getString(CLOCK_FORMAT_KEY, clockFormat);
         String wallpaperOrder = json == null ? WallpaperRotation.ORDER_SHUFFLE
                 : string(json, "wallpaper_order", WallpaperRotation.ORDER_SHUFFLE);
@@ -725,13 +757,17 @@ final class Config {
         List<File> wallpapers = new ArrayList<>();
         if (rotationMinutes > 0 && dir != null && wallpaperEnabled) {
             wallpapers.addAll(WallpaperRotation.images(new File(dir, "wallpapers")));
+            if (holidayThemes) wallpapers.removeIf(f -> HolidayTheme.isPicture(f.getName()));
         }
         if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
         // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
         // collection, or "none". Unset means the theme decides (off by default).
         String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
-        List<File> chosen = WallpaperRotation.chosen(dir == null ? Collections.emptyList()
-                : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
+        File mine = myWallpaper(ctx);
+        List<File> chosen = WALLPAPER_MINE.equals(wallpaperChoice)
+                ? (wallpaperFromStorage && mine.isFile() ? Collections.singletonList(mine) : null)
+                : WallpaperRotation.chosen(dir == null ? Collections.emptyList()
+                        : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
         if (chosen != null) {
             wallpapers.clear();
             wallpapers.addAll(chosen);
@@ -742,12 +778,29 @@ final class Config {
         // but launchers before it ignore the key, so a theme can carry it without older ones showing the diya skin.
         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
+        // A theme's own festival wins over the date, and a theme picked by hand wins over both.
+        String holidayChoice = choices.getString(HOLIDAY_CHOICE_KEY, null);
+        LocalDate today = LocalDate.now();
+        String holidayTheme = HolidayTheme.resolve(holidayThemes, holidayChoice, today);
+        boolean plainPicture = chosen != null && WALLPAPER_MINE.equals(wallpaperChoice);
+        if (!holidayTheme.isEmpty() && (holidayTheme.equals(holidayChoice) || !festival.active(today))) {
+            festival = Festival.holiday(holidayTheme);
+            // A wallpaper picked on the TV stays; only the theme's own makes way.
+            File picture = chosen == null ? holidayPicture(dir, holidayTheme) : null;
+            if (picture != null) {
+                wallpapers.clear();
+                wallpapers.add(picture);
+                wallpaper = picture;
+                wallpaperEnabled = true;
+                plainPicture = true;
+            }
+        }
 
         return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
                 openOnStartChoice, dockTitle, dockRow, topMenu, launcherSettingsButton, reorderButton, showNetworkPill, showInputsPill,
-                iconOnlyButtons, iconOnlyInputs, libraryButton, showLibraryPill, wifiLabelWidth, alwaysShowNames, wallpaperTrueColor, focusOvershoot,
+                iconOnlyButtons, iconOnlyInputs, libraryButton, showLibraryPill, wifiLabelWidth, alwaysShowNames, dockNames, nextRowPeek, rowWrap, wallpaperTrueColor, focusOvershoot,
                 vpn, homeSettings, showStats, gameDay, library, librarySelection, libraryOkOpens, uniformTiles, background,
                 Math.max(0, Math.min(100, skyIntensity)), settingsKeycodes, settingsKeyPanel, restoreKeyServices, wallpaperEnabled, wallpaper,
                 wallpapers, rotationMinutes, wallpaperDim, dockOpacity, wallpaperOrder, applied, festival, inputKeycodes, appKeys, stockHomeRedirect,
@@ -758,7 +811,8 @@ final class Config {
                 Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, glassStyle, singleRow && dockRow, dockBandAll, lunar, lunarOffset,
                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly, inputsCecStateOnly,
                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
-                settingsKeyClearTask, powerMenuViaSettings, settingsButtonPanel);
+                settingsKeyClearTask, powerMenuViaSettings, settingsButtonPanel, holidayThemes, holidayTheme, plainPicture,
+                wallpaperFromStorage);
     }
 
     /**
@@ -800,20 +854,37 @@ final class Config {
             // Existing preferences survive an app upgrade, unless the first launch follows an
             // explicit theme push or reset by the updated tools.
             SharedPreferences.Editor editor = choices.edit();
-            if (!"absent".equals(token)) editor.remove("columns").remove("animations")
-                    .remove("advanced_effects").remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY)
-                    .remove(DOCK_OPACITY_KEY).remove(CLOCK_FORMAT_KEY);
+            if (!"absent".equals(token)) {
+                editor.remove("columns").remove("animations")
+                        .remove(CLOCK_FORMAT_KEY);
+                dropThemeWallpaperChoice(choices, editor);
+            }
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
         } else if (!seen.equals(signature)) {
-            choices.edit().remove("columns").remove("animations").remove("advanced_effects")
-                    .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
+            SharedPreferences.Editor editor = choices.edit();
+            dropThemeWallpaperChoice(choices, editor);
+            editor.remove("columns").remove("animations")
                     .remove(CLOCK_FORMAT_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
         }
     }
 
-    /** The dock band opacity chosen in Launcher settings, or the theme's when none (or an out-of-range one) is saved. */
-    static int chosenDockOpacity(int chosen, int theme) {
-        return chosen >= 30 && chosen <= 100 ? chosen : theme;
+    /** A new theme replaces a choice among the old one's pictures, not the owner's own picture. */
+    private static void dropThemeWallpaperChoice(SharedPreferences choices, SharedPreferences.Editor editor) {
+        if (!WALLPAPER_MINE.equals(choices.getString(WALLPAPER_CHOICE_KEY, null))) editor.remove(WALLPAPER_CHOICE_KEY);
+    }
+
+    /** The copy of the picture chosen from the TV's storage, in the launcher's own files. */
+    static File myWallpaper(Context ctx) {
+        return new File(ctx.getFilesDir(), "my_wallpaper.jpg");
+    }
+
+    /** The theme folder's picture for a holiday theme, or null. */
+    private static File holidayPicture(File dir, String theme) {
+        for (String type : new String[]{".webp", ".jpg", ".png"}) {
+            File file = dir == null ? null : new File(dir, "wallpapers/" + HolidayTheme.PICTURE_PREFIX + theme + type);
+            if (file != null && file.isFile() && file.length() > 0) return file;
+        }
+        return null;
     }
 
     private static String fileStamp(File file) {

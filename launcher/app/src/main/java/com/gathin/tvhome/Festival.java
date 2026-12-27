@@ -15,7 +15,7 @@ import java.util.Locale;
  */
 final class Festival {
 
-    static final Festival NONE = new Festival("", null, "", 0);
+    static final Festival NONE = new Festival("", null, "", 0, false);
 
     /** Warm diya gold, the accent when a theme names a festival but no colour. */
     static final int DEFAULT_ACCENT = 0xFFFFB23C;
@@ -35,7 +35,11 @@ final class Festival {
     /** Focus glow colour as 0xAARRGGBB, or 0 for {@link #DEFAULT_ACCENT}. */
     final int accent;
 
-    private Festival(String name, LocalDate until, String greeting, int accent) {
+    /** One of {@link HolidayTheme}'s, picked by date or in Launcher settings, instead of a theme's own festival. */
+    final boolean holiday;
+
+    private Festival(String name, LocalDate until, String greeting, int accent, boolean holiday) {
+        this.holiday = holiday;
         this.name = name;
         this.until = until;
         this.greeting = greeting;
@@ -58,7 +62,12 @@ final class Festival {
             }
         }
         String g = greeting == null ? "" : Cards.cleanLabel(greeting, "");
-        return new Festival(n, end, g, parseColor(accent));
+        return new Festival(n, end, g, parseColor(accent), false);
+    }
+
+    /** The skin of a {@link HolidayTheme}. Home replaces it when the date moves on, so it has no end date. */
+    static Festival holiday(String theme) {
+        return new Festival(theme, null, "", HolidayTheme.accent(theme), true);
     }
 
     /** Whether the skin shows today. */
@@ -69,6 +78,7 @@ final class Festival {
     /** The greeting to show while active, or "" to keep the normal time-of-day greeting. */
     String greetingText(Resources res) {
         if (!greeting.isEmpty()) return greeting;
+        if (holiday) return res.getStringArray(R.array.holiday_greetings)[HolidayTheme.ALL.indexOf(name)];
         switch (name) {
             case "dussehra":
                 return res.getString(R.string.festival_dussehra_greeting);

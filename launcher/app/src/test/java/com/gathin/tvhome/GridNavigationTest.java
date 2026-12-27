@@ -32,6 +32,22 @@ public class GridNavigationTest {
         assertFalse(GridNavigation.atHorizontalEdge(1, 11, 4, false, false));
     }
 
+    @Test public void rowWrapJoinsTheRowsAndTheTwoEndsOfTheGrid() {
+        // 13 apps, 6 across: rows 0-5, 6-11 and 12.
+        assertEquals(6, GridNavigation.wrapTarget(5, 13, 6, false, false));
+        assertEquals(5, GridNavigation.wrapTarget(6, 13, 6, false, true));
+        assertEquals(12, GridNavigation.wrapTarget(0, 13, 6, false, true));
+        assertEquals(0, GridNavigation.wrapTarget(12, 13, 6, false, false));
+        assertEquals(11, GridNavigation.wrapTarget(12, 13, 6, false, true));
+        assertEquals(-1, GridNavigation.wrapTarget(3, 13, 6, false, false));
+        assertEquals(-1, GridNavigation.wrapTarget(3, 13, 6, false, true));
+        // Mirrored: Left goes forward.
+        assertEquals(6, GridNavigation.wrapTarget(5, 13, 6, true, true));
+        assertEquals(12, GridNavigation.wrapTarget(0, 13, 6, true, false));
+        assertEquals(0, GridNavigation.wrapTarget(0, 1, 6, false, false));
+        assertEquals(-1, GridNavigation.wrapTarget(0, 0, 6, false, false));
+    }
+
     @Test public void singleColumnHasBothHorizontalEdges() {
         assertTrue(GridNavigation.atHorizontalEdge(1, 3, 1, true, true));
         assertTrue(GridNavigation.atHorizontalEdge(1, 3, 1, true, false));

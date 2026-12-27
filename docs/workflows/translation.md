@@ -23,6 +23,10 @@
      language that names them itself (`values-zh-rCN`, `values-zh-rTW`, `values-vi`, `values-ko`). Keep
      `lunar_stems` at ten items and `lunar_branches` at twelve: `Lunar.java` indexes both by position,
      so a short list crashes the launcher on a TV running that language and nothing anywhere else.
+   - `holiday.xml`: the names and greetings of the holiday themes and the wallpaper browser's text (`values-vi`);
+     a language without the file shows them in English. Keep both arrays at twelve items, in the same order.
+   - `signal.xml`: the name of the top bar's signal button (`values-vi`).
+   - `nvh.xml`: the fork's credit line at the bottom of Launcher settings (`values-vi`); the app name stays as is.
 3. Add the locale to `launcher/app/src/main/res/xml/locales_config.xml`, in the tag form: a language
    folder that is not registered there cannot be chosen for the launcher alone on Android 13+.
 4. Add the language to the Languages list in `docs/launcher.md`, in the name that list uses, and the same

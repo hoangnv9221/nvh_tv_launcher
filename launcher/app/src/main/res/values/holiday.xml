@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Both arrays are in the order of HolidayTheme.ALL. -->
+    <string-array name="holiday_names">
+        <item>New Year</item>
+        <item>Lunar New Year (Tết)</item>
+        <item>Hùng Kings\' Festival</item>
+        <item>30 April and 1 May</item>
+        <item>National Day, 2 September</item>
+        <item>Mid-Autumn Festival</item>
+        <item>Halloween</item>
+        <item>Christmas</item>
+        <item>Spring</item>
+        <item>Summer</item>
+        <item>Autumn</item>
+        <item>Winter</item>
+    </string-array>
+    <!-- Empty: the time-of-day greeting stays. -->
+    <string-array name="holiday_greetings">
+        <item>Happy New Year</item>
+        <item>Happy Lunar New Year</item>
+        <item>Hùng Kings\' Festival</item>
+        <item>Happy 30 April and 1 May</item>
+        <item>Happy National Day</item>
+        <item>Happy Mid-Autumn Festival</item>
+        <item>Happy Halloween</item>
+        <item>Merry Christmas</item>
+        <item />
+        <item />
+        <item />
+        <item />
+    </string-array>
+    <string name="look">Theme and wallpaper</string>
+    <string name="holiday_label">Holiday theme</string>
+    <string name="holiday_state">Holiday theme: %1$s</string>
+    <string name="holiday_auto">Automatic (%1$s)</string>
+    <string name="wallpaper_mine">My picture</string>
+    <string name="wallpaper_browse">Choose from the TV\'s storage…</string>
+    <string name="wallpaper_browse_empty">No pictures on this TV yet.\nPlug in a USB drive with pictures, or copy some into the Pictures folder, then open this screen again.</string>
+    <string name="wallpaper_browse_denied">The launcher needs permission to read the TV\'s pictures.</string>
+    <string name="wallpaper_browse_allow">Allow</string>
+    <string name="wallpaper_browse_failed">This picture cannot be opened</string>
+</resources>

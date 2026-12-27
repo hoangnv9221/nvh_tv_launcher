@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import java.io.File;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,24 +28,25 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     static final String EXTRA_REORDER = "com.gathin.tvhome.extra.REORDER_FROM_SETTINGS";
+    /** Opened for one list only ({@link #PICK_WALLPAPER}, {@link #PICK_HOLIDAY}): back to Home once it closes. */
+    static final String EXTRA_PICK = "com.gathin.tvhome.extra.PICK";
+    static final String PICK_WALLPAPER = "wallpaper", PICK_HOLIDAY = "holiday";
+    private boolean pickOnly;
+    private boolean browsing;
     private SharedPreferences choices;
     private final TextView[] columnChoices = new TextView[4];
-    private final TextView[] rowChoices = new TextView[4];
-    private static final int[] DOCK_OPACITIES = {100, 70, 50, 30};
-    private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
     private TextView wallpaperChoice;
+    private TextView holidayChoice;
+    private boolean wallpaperFromStorage;
+    private boolean holidayThemes;
     private TextView animationsChoice;
-    private TextView advancedChoice;
     private TextView followThemeChoice;
     private TextView openOnStartChoice;
     private int columns;
-    private int rowsBelowDock;
-    private int dockOpacity;
     private String clockFormat;
     private boolean animations;
-    private boolean advancedEffects;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -59,11 +61,8 @@ public final class LauncherSettingsActivity extends Activity {
             finish();
         });
         columns = config.columns;
-        rowsBelowDock = config.rowsBelowDock;
-        dockOpacity = config.dockOpacity;
         clockFormat = config.clockFormat;
         animations = config.animations;
-        advancedEffects = config.animations && config.advancedEffects;
 
         int[] ids = {R.id.columns4, R.id.columns5, R.id.columns6, R.id.columns7};
         for (int i = 0; i < ids.length; i++) {
@@ -73,30 +72,6 @@ public final class LauncherSettingsActivity extends Activity {
                 if (columns == value) return;
                 columns = value;
                 choices.edit().putInt("columns", value).apply();
-                changed();
-                refresh();
-            });
-        }
-        int[] rowIds = {R.id.rows0, R.id.rows1, R.id.rows2, R.id.rows3};
-        for (int i = 0; i < rowIds.length; i++) {
-            final int value = i;
-            rowChoices[i] = findViewById(rowIds[i]);
-            rowChoices[i].setOnClickListener(v -> {
-                if (rowsBelowDock == value) return;
-                rowsBelowDock = value;
-                choices.edit().putInt(Config.ROWS_BELOW_DOCK_KEY, value).apply();
-                changed();
-                refresh();
-            });
-        }
-        int[] dockIds = {R.id.dock100, R.id.dock70, R.id.dock50, R.id.dock30};
-        for (int i = 0; i < dockIds.length; i++) {
-            final int value = DOCK_OPACITIES[i];
-            dockChoices[i] = findViewById(dockIds[i]);
-            dockChoices[i].setOnClickListener(v -> {
-                if (dockOpacity == value) return;
-                dockOpacity = value;
-                choices.edit().putInt(Config.DOCK_OPACITY_KEY, value).apply();
                 changed();
                 refresh();
             });
@@ -119,33 +94,23 @@ public final class LauncherSettingsActivity extends Activity {
             findViewById(android.R.id.content).setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         if (getResources().getBoolean(R.bool.rtl_app_grid)) {
             reverseRow(columnChoices);
-            reverseRow(rowChoices);
-            reverseRow(dockChoices);
             reverseRow(clockChoices);
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
+        wallpaperFromStorage = config.wallpaperFromStorage;
+        holidayThemes = config.holidayThemes;
+        holidayChoice = findViewById(R.id.holidayChoice);
+        if (holidayThemes) {
+            holidayChoice.setVisibility(View.VISIBLE);
+            holidayChoice.setOnClickListener(v -> showHolidayPicker());
+        }
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;
-            if (!animations) advancedEffects = false;
-            choices.edit().putBoolean("animations", animations)
-                    .putBoolean("advanced_effects", advancedEffects).apply();
+            choices.edit().putBoolean("animations", animations).apply();
             changed();
             refresh();
-        });
-        advancedChoice = findViewById(R.id.advancedChoice);
-        advancedChoice.setOnClickListener(v -> {
-            if (advancedEffects) {
-                setAdvanced(false);
-            } else {
-                new AlertDialog.Builder(this)
-                        .setTitle(R.string.advanced_effects)
-                        .setMessage(R.string.advanced_effects_warning)
-                        .setPositiveButton(R.string.enable, (dialog, which) -> setAdvanced(true))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-            }
         });
         openOnStartChoice = findViewById(R.id.openOnStartChoice);
         if (config.openOnStartChoice) {
@@ -155,26 +120,42 @@ public final class LauncherSettingsActivity extends Activity {
         followThemeChoice = findViewById(R.id.followThemeChoice);
         followThemeChoice.setOnClickListener(v -> {
             if (!hasOnTvChoices()) return;
-            choices.edit().remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
-                    .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY)
-                    .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).commit();
+            choices.edit().remove("columns").remove("animations").remove(Config.WALLPAPER_CHOICE_KEY)
+                    .remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY)
+                    .remove(Config.HOLIDAY_CHOICE_KEY).commit();
+            Config.myWallpaper(this).delete();
             Config current = Config.load(this);
             columns = current.columns;
-            rowsBelowDock = current.rowsBelowDock;
-            dockOpacity = current.dockOpacity;
             clockFormat = current.clockFormat;
             animations = current.animations;
-            advancedEffects = current.animations && current.advancedEffects;
             changed();
             refresh();
         });
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
-        findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
-                open(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
         refresh();
         if (config.launcherSettingsButton) reorderChoice.requestFocus();
         else columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
+        String pick = getIntent().getStringExtra(EXTRA_PICK);
+        pickOnly = PICK_WALLPAPER.equals(pick) || PICK_HOLIDAY.equals(pick) && holidayThemes;
+        if (!pickOnly) return;
+        findViewById(android.R.id.content).setVisibility(View.INVISIBLE);
+        // A rebuilt activity still waiting for the browser gets its answer in onActivityResult.
+        browsing = state != null && state.getBoolean("browsing");
+        if (browsing) return;
+        if (PICK_WALLPAPER.equals(pick)) showWallpaperPicker();
+        else showHolidayPicker();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("browsing", browsing);
+    }
+
+    /** A list closed, by a choice or by Back. */
+    private void pickerClosed() {
+        if (pickOnly && !browsing && !isChangingConfigurations()) finish();
     }
 
     private void reverseRow(TextView[] views) {
@@ -190,17 +171,32 @@ public final class LauncherSettingsActivity extends Activity {
         // A theme with a single wallpaper.jpg offers that picture too (Config maps the choice back to it).
         File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
         if (single != null && single.isFile()) images.add(0, single);
-        String[] labels = new String[images.size() + 1];
+        if (holidayThemes) images.removeIf(f -> HolidayTheme.isPicture(f.getName()));
+        // After the theme's pictures: none, then (wallpaper_from_storage) the owner's own picture and the browser.
+        boolean mine = wallpaperFromStorage && Config.myWallpaper(this).isFile();
+        int mineRow = mine ? images.size() + 1 : -1;
+        int browseRow = wallpaperFromStorage ? images.size() + (mine ? 2 : 1) : -1;
+        String[] labels = new String[images.size() + 1 + (mine ? 1 : 0) + (wallpaperFromStorage ? 1 : 0)];
         for (int i = 0; i < images.size(); i++) labels[i] = images.get(i).getName();
         labels[images.size()] = getString(R.string.wallpaper_none);
+        if (mine) labels[mineRow] = getString(R.string.wallpaper_mine);
+        if (wallpaperFromStorage) labels[browseRow] = getString(R.string.wallpaper_browse);
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         int checked = "none".equals(current) ? images.size()
-                : indexOf(images, current);
+                : mine && Config.WALLPAPER_MINE.equals(current) ? mineRow : indexOf(images, current);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.wallpaper_label)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (which == images.size()) {
+                    if (which != browseRow) dialog.dismiss();
+                    if (which == browseRow) {
+                        browsing = true;
+                        startActivityForResult(new Intent(this, WallpaperBrowserActivity.class), BROWSE_REQUEST);
+                        dialog.dismiss();
+                        return;
+                    }
+                    if (which == mineRow) {
+                        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, Config.WALLPAPER_MINE).apply();
+                    } else if (which == images.size()) {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
                     } else {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY,
@@ -216,7 +212,58 @@ public final class LauncherSettingsActivity extends Activity {
                     refresh();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
+                .setOnDismissListener(d -> pickerClosed())
                 .show();
+    }
+
+    private static final int BROWSE_REQUEST = 1;
+
+    /** The browser copied a picture into the launcher's files: use it. */
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != BROWSE_REQUEST) return;
+        browsing = false;
+        if (result != RESULT_OK) {
+            pickerClosed();
+            return;
+        }
+        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, Config.WALLPAPER_MINE).apply();
+        changed();
+        Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
+        refresh();
+        pickerClosed();
+    }
+
+    /** Automatic (with today's theme), off, then every holiday and season. */
+    private void showHolidayPicker() {
+        String[] names = getResources().getStringArray(R.array.holiday_names);
+        String[] labels = new String[names.length + 2];
+        labels[0] = getString(R.string.holiday_auto, holidayName(HolidayTheme.on(LocalDate.now())));
+        labels[1] = getString(R.string.off);
+        System.arraycopy(names, 0, labels, 2, names.length);
+        String current = choices.getString(Config.HOLIDAY_CHOICE_KEY, null);
+        int checked = HolidayTheme.CHOICE_OFF.equals(current) ? 1
+                : HolidayTheme.ALL.contains(current) ? HolidayTheme.ALL.indexOf(current) + 2 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.holiday_label)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    SharedPreferences.Editor editor = choices.edit();
+                    if (which == 0) editor.remove(Config.HOLIDAY_CHOICE_KEY);
+                    else editor.putString(Config.HOLIDAY_CHOICE_KEY,
+                            which == 1 ? HolidayTheme.CHOICE_OFF : HolidayTheme.ALL.get(which - 2));
+                    editor.apply();
+                    changed();
+                    refresh();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .setOnDismissListener(d -> pickerClosed())
+                .show();
+    }
+
+    private String holidayName(String theme) {
+        return getResources().getStringArray(R.array.holiday_names)[HolidayTheme.ALL.indexOf(theme)];
     }
 
     /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */
@@ -285,46 +332,35 @@ public final class LauncherSettingsActivity extends Activity {
                 choices.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).apply();
     }
 
-    private void setAdvanced(boolean enabled) {
-        advancedEffects = enabled;
-        choices.edit().putBoolean("advanced_effects", enabled).apply();
-        changed();
-        refresh();
-    }
-
     private void refresh() {
         for (int i = 0; i < columnChoices.length; i++) {
             columnChoices[i].setSelected(columns == i + 4);
-        }
-        for (int i = 0; i < rowChoices.length; i++) {
-            rowChoices[i].setSelected(rowsBelowDock == i);
-        }
-        for (int i = 0; i < dockChoices.length; i++) {
-            dockChoices[i].setSelected(dockOpacity == DOCK_OPACITIES[i]);
         }
         for (int i = 0; i < clockChoices.length; i++) {
             clockChoices[i].setSelected(CLOCK_FORMATS[i].equals(clockFormat));
         }
         animationsChoice.setText(getString(R.string.animations_state,
                 getString(animations ? R.string.on : R.string.off)));
-        advancedChoice.setText(getString(R.string.advanced_effects_state,
-                getString(advancedEffects ? R.string.on : R.string.off)));
-        advancedChoice.setEnabled(animations);
-        advancedChoice.setAlpha(animations ? 1f : 0.5f);
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
+                        : Config.WALLPAPER_MINE.equals(wallpaperCurrent) ? getString(R.string.wallpaper_mine)
                         : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
+        String holiday = choices.getString(Config.HOLIDAY_CHOICE_KEY, null);
+        holidayChoice.setText(getString(R.string.holiday_state,
+                HolidayTheme.CHOICE_OFF.equals(holiday) ? getString(R.string.off)
+                        : HolidayTheme.ALL.contains(holiday) ? holidayName(holiday)
+                        : getString(R.string.holiday_auto, holidayName(HolidayTheme.on(LocalDate.now())))));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());
     }
 
     private boolean hasOnTvChoices() {
-        return choices.contains("columns") || choices.contains(Config.ROWS_BELOW_DOCK_KEY)
-                || choices.contains("animations") || choices.contains("advanced_effects")
-                || choices.contains(Config.WALLPAPER_CHOICE_KEY) || choices.contains(Config.DOCK_OPACITY_KEY)
-                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY);
+        return choices.contains("columns") || choices.contains("animations")
+                || choices.contains(Config.WALLPAPER_CHOICE_KEY)
+                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY)
+                || choices.contains(Config.HOLIDAY_CHOICE_KEY);
     }
 
     private void open(Intent intent) {

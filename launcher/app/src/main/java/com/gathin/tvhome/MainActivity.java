@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.database.ContentObserver;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -22,6 +23,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
@@ -261,6 +263,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean reducedMotion;
     /** config.xml dock_row: the first row is a separate dock (band, parked low, top shelf) rather than plain grid. */
     private boolean dockRow;
+    /** config.xml row_wrap: Left/Right past the end of a row goes on to the next or previous row. */
+    private boolean rowWrap;
+    /** config.xml next_row_peek with dock_row off: the focused row is parked, and the next one only peeks under it. */
+    private boolean rowPeek;
     /** config single_row: every app in the dock's row, scrolling sideways, no grid below. */
     private boolean singleRow;
     /** The highlight springs past its target (config.xml, focus_overshoot); false goes straight there. */
@@ -268,6 +274,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Festive skin from the theme (see Festival); applied while it is active today. */
     private Festival festival = Festival.NONE;
     private boolean festive;
+    /** config holiday_themes, and the theme Home was built with; a new day or a hand choice rebuilds it. */
+    private boolean holidayThemes;
+    private String holidayTheme = "";
+    /** The holiday theme's petals, snow, leaves...: behind the tiles, playing only just after Home appears. */
+    private DriftView drift;
     /** The network pill's festive light: the diya, or the jack-o'-lantern for Halloween. */
     private FestiveLamp lamp;
     private BellDrawable bell;
@@ -493,10 +504,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         advancedEffects = cfg.animations && cfg.advancedEffects;
         reducedMotion = cfg.reducedMotion;
         dockRow = cfg.dockRow;
+        rowWrap = cfg.rowWrap;
+        rowPeek = !cfg.dockRow && !cfg.singleRow && cfg.nextRowPeek > 0;
         singleRow = cfg.singleRow;
         focusOvershoot = cfg.focusOvershoot;
         festival = cfg.festival;
         festive = festival.active(LocalDate.now());
+        holidayThemes = cfg.holidayThemes;
+        holidayTheme = cfg.holidayTheme;
         liveTvPkg = cfg.liveTvPackage;
         homeIgnoreChannelKeys = cfg.homeIgnoreChannelKeys;
         idleClockMs = cfg.homeIdleClockMinutes * MINUTE_MS;
@@ -527,6 +542,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
+        if (festival.holiday && animations && !reducedMotion) {
+            drift = new DriftView(this, HolidayTheme.drift(festival.name));
+            root.addView(drift, root.indexOfChild(findViewById(R.id.hero)), new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -534,7 +554,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
         // a fade renders it into a full-screen offscreen buffer first.
         ambient.forceHasOverlappingRendering(false);
-        ambientGlow = cfg.ambientGlow;
+        ambientGlow = cfg.ambientGlow && !cfg.plainPicture;
         glowSnap = cfg.glowSnap;
         appGlow = cfg.appGlow;
         if (!ambientGlow) ambient.setVisibility(View.GONE);
@@ -668,6 +688,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     return true;
                 }
                 if (dockRow && getPosition(child) < COLUMNS) return false;
+                if (rowPeek) {
+                    // next_row_peek: the focused row always stops on the padding line, so the row after it only peeks.
+                    int off = getDecoratedTop(child) - getPaddingTop();
+                    if (off == 0) return false;
+                    if (immediate || reducedMotion || !animations) parent.scrollBy(0, off);
+                    else parent.smoothScrollBy(0, off);
+                    return true;
+                }
                 int top = child.getTop() + rect.top;
                 int bottom = top + rect.height();
                 // A row already fully on screen stays put, even inside the bottom padding (the last row
@@ -718,7 +746,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // tvOS layout: push the dock row towards the bottom of the screen, leaving room for
         // rows_below_dock grid rows under it; the rest of the grid stays below until you press Down.
-        int rowsBelowDock = cfg.rowsBelowDock;
+        int rowsBelowDock = rowPeek ? 0 : cfg.rowsBelowDock;
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int h = b - t;
             // Item height follows the tile size, which follows the columns and the rows that must fit (AppAdapter.tileWidthPx).
@@ -735,12 +763,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // room above the dock and the last rows run off the bottom instead of the title drawing over the clock.
             if (MainActivity.this.dockRow && cfg.dockTitle && rowsBelowDock > 0) want = Math.max(want, (int) (AppAdapter.TITLE_ROOM_DP * density));
             // No dock to push down: the grid starts at the top, with room for the first row's zoom and glass.
-            if (!MainActivity.this.dockRow) want = (int) (AppAdapter.TOP_ROOM_DP * density);
-            // A single row never shows the names under its tiles (the title above the row names the app), so the
-            // 7dp gap and 22dp label item_app.xml keeps for them would only lift the row: sit it that much lower.
-            if (singleRow && !cfg.alwaysShowNames) want += (int) (29 * density);
-            if (grid.getPaddingTop() != want) {
-                grid.setPadding(grid.getPaddingLeft(), want, grid.getPaddingRight(), grid.getPaddingBottom());
+            // next_row_peek: the first row sits near the bottom instead, with the edge of the next one under it. The
+            // same room under the last row lets that one stop on the same line.
+            int bottomRoom = grid.getPaddingBottom();
+            if (!MainActivity.this.dockRow) {
+                want = (int) (AppAdapter.TOP_ROOM_DP * density);
+                if (rowPeek) {
+                    int tileH = AppAdapter.tileHeightPx(tileW);
+                    bottomRoom = AppAdapter.peekPx(tileH, cfg.nextRowPeek, density);
+                    want = Math.max(want, h - AppAdapter.itemHeightPx(tileH, false, density) - bottomRoom);
+                }
+            }
+            // A single row without always_show_names or dock_names never shows the names under its tiles (the title
+            // above the row names the app), so the 7dp gap and 22dp label item_app.xml keeps for them would only lift
+            // the row: sit it that much lower.
+            if (singleRow && !cfg.alwaysShowNames && !cfg.dockNames) want += (int) (29 * density);
+            if (grid.getPaddingTop() != want || grid.getPaddingBottom() != bottomRoom) {
+                grid.setPadding(grid.getPaddingLeft(), want, grid.getPaddingRight(), bottomRoom);
+                // next_row_peek has no dock to park: put the first row on the new line once this layout pass is over.
+                if (rowPeek) {
+                    grid.post(() -> ((GridLayoutManager) grid.getLayoutManager()).scrollToPositionWithOffset(0, 0));
+                }
                 // A vertical grid parks the dock on the new padding line by scrolling (onTileFocused); a sideways
                 // row cannot scroll vertically, and the layout request made from inside this layout pass is
                 // dropped, so lay the row out again on the next frame. The glass and the title were placed for the
@@ -878,6 +921,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             libraryFromTopBar = true;   // closing it goes back to this button, not to the pill after the last row
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
+        View btnLook = findViewById(R.id.btnLook);
+        btnLook.setVisibility(cfg.holidayThemes || cfg.wallpaperFromStorage ? View.VISIBLE : View.GONE);
+        btnLook.setOnClickListener(this::showLookMenu);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
@@ -937,20 +983,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 return true;
             }
             int firstButton = btnInputs.getVisibility() == View.VISIBLE ? R.id.btnInputs : firstTopButton().getId();
-            int leftButton = rtlMenuBar ? R.id.btnSettings : firstButton;
-            int rightButton = rtlMenuBar ? firstButton : R.id.btnSettings;
+            // The signal button, where there is one, sits after Settings and is the end of the bar.
+            View signal = findViewById(R.id.btnSignal);
+            int lastButton = signal != null && signal.getVisibility() == View.VISIBLE ? R.id.btnSignal : R.id.btnSettings;
+            int leftButton = rtlMenuBar ? lastButton : firstButton;
+            int rightButton = rtlMenuBar ? firstButton : lastButton;
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v.getId() == leftButton;
             return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton;
         };
         btnInputs.setOnKeyListener(pillKeys);
+        setUpSignalButton(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
         btnVpn.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
+        btnLook.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
-            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
+            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnLook, btnSettings,
+                    findViewById(R.id.btnSignal)));
             pills.addAll(topAppButtons);
             for (View button : pills) {
                 button.setOnFocusChangeListener((view, focused) -> view.animate()
@@ -1126,10 +1178,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshSignalButton();
         resumed = true;
         inFront = true;
         // A festival that started or ended while Home was in the background: rebuild with or without it.
-        if (festive != festival.active(LocalDate.now())) {
+        if (festive != festival.active(LocalDate.now()) || !holidayTheme.equals(holidayThemeNow())) {
             recreate();
             return;
         }
@@ -1178,6 +1231,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.update();
         wallpaperPlayer.start();
         handler.postDelayed(minuteTick, MINUTE_MS);
+        if (drift != null) drift.play();
         if (festive && lamp != null) {
             lamp.start();
             LocalDate today = LocalDate.now();
@@ -1186,6 +1240,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 handler.postDelayed(this::playPetalShower, 450);
             }
         }
+    }
+
+    private String holidayThemeNow() {
+        return HolidayTheme.resolve(holidayThemes, getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
+                .getString(Config.HOLIDAY_CHOICE_KEY, null), LocalDate.now());
     }
 
     /** Launcher settings' change count (Config.SETTINGS_REVISION_KEY); onResume rebuilds Home when it moved. */
@@ -1438,6 +1497,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     protected void onDestroy() {
+        if (signalObserver != null) getContentResolver().unregisterContentObserver(signalObserver);
         super.onDestroy();
         ViewTreeObserver tree = getWindow().getDecorView().getViewTreeObserver();
         if (tree.isAlive()) tree.removeOnGlobalFocusChangeListener(glassFocusListener);
@@ -2539,6 +2599,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 focusLibrary();
                 return true;
             }
+            boolean left = keyCode == KeyEvent.KEYCODE_DPAD_LEFT;
+            int wrapped = rowWrap && !dockRow ? GridNavigation.wrapTarget(position, count, COLUMNS, rtlAppGrid, left) : -1;
+            if (wrapped >= 0) {
+                focusTile(wrapped);
+                grid.playSoundEffect(left ? SoundEffectConstants.NAVIGATION_LEFT : SoundEffectConstants.NAVIGATION_RIGHT);
+                return true;
+            }
             // In the dock, the last app is the row's end: the empty slots after it take no focus.
             int rowCount = position < COLUMNS ? Math.min(count, adapter.dockFilled()) : count;
             return GridNavigation.atHorizontalEdge(position, rowCount, COLUMNS,
@@ -3148,6 +3215,48 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean libraryFromVpnPill;
 
     /** Turns a labelled top pill into the round TopButtonIcon shape: no text, the icon centred by even padding. */
+    /** The Channel logo app: its activity turns the signal readings on, its provider says whether they are. */
+    private static final String SIGNAL_APP = "local.channellogo";
+    private static final String SIGNAL_STATE = "content://" + SIGNAL_APP + ".state";
+
+    private void setUpSignalButton(View.OnKeyListener pillKeys) {
+        View button = findViewById(R.id.btnSignal);
+        Intent turnOn = new Intent().setClassName(SIGNAL_APP, SIGNAL_APP + ".ConsentActivity");
+        // Ask the package manager: Intent.resolveActivity answers an explicit component without looking it up.
+        if (button == null || getPackageManager().resolveActivity(turnOn, 0) == null) return;
+        button.setVisibility(View.VISIBLE);
+        button.setOnKeyListener(pillKeys);
+        button.setOnClickListener(v -> open(turnOn));
+        // Lives as long as this activity: the readings come on a moment after the prompt is answered.
+        signalObserver = new ContentObserver(handler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                refreshSignalButton();
+            }
+        };
+        try {
+            getContentResolver().registerContentObserver(Uri.parse(SIGNAL_STATE), false, signalObserver);
+        } catch (SecurityException e) {
+            signalObserver = null;
+        }
+        refreshSignalButton();
+    }
+
+    private void refreshSignalButton() {
+        View button = findViewById(R.id.btnSignal);
+        if (button == null || button.getVisibility() != View.VISIBLE) return;
+        boolean on = false;
+        try {
+            Bundle state = getContentResolver().call(Uri.parse(SIGNAL_STATE), "on", null, null);
+            on = state != null && state.getBoolean("on");
+        } catch (RuntimeException e) {
+            // The app was removed or is being replaced: leave the button off.
+        }
+        button.setActivated(on);
+    }
+
+    private ContentObserver signalObserver;
+
     private void makeIconOnly(TextView pill) {
         pill.setContentDescription(pill.getText());
         pill.setText(null);
@@ -3164,9 +3273,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * Swaps the pill icons for the festival's: a bell for Inputs that swings when focused, a diya for the
      * network whose flame follows the connection, and a marigold for Settings that turns when focused. Halloween
      * has its own: a bat for Inputs that flaps, a jack-o'-lantern whose face glows while online, and a ghost for
-     * Settings that floats up.
+     * Settings that floats up. The holiday themes keep every icon and only colour the pills.
      */
     private void applyFestiveSkin(TextView inputs, TextView settings) {
+        if (festival.holiday) {
+            colourPills();
+            return;
+        }
         if (festival.isHalloween()) {
             SpookyIconDrawable bat = new SpookyIconDrawable(getResources(), density, SpookyIconDrawable.BAT);
             SpookyIconDrawable ghost = new SpookyIconDrawable(getResources(), density, SpookyIconDrawable.GHOST);
@@ -3194,6 +3307,33 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         setFestiveIcon(settings, marigold);
         addFocusAction(inputs, bell::ring);
         addFocusAction(settings, marigold::turn);
+    }
+
+    /**
+     * A holiday theme's accent on the glass, icon and label of every top button alike. The focused and switched-on
+     * looks stay as they are, and so do the colours that carry a state (wifi_status_color, the VPN pill).
+     */
+    private void colourPills() {
+        int accent = festival.accentColor(), light = liftTowardsWhite(accent, 0.35f);
+        int[] focused = {android.R.attr.state_focused}, on = {android.R.attr.state_activated};
+        int[][] states = {focused, on, new int[0]};
+        // Multiplied, white leaves the background as drawn.
+        ColorStateList glassTint = new ColorStateList(states, new int[]{Color.WHITE, Color.WHITE, accent});
+        List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnReorder, btnLibraryTop,
+                findViewById(R.id.btnLook), findViewById(R.id.btnSettings), findViewById(R.id.btnSignal)));
+        pills.addAll(topAppButtons);
+        for (View view : pills) {
+            view.setBackgroundTintMode(PorterDuff.Mode.MULTIPLY);
+            view.setBackgroundTintList(glassTint);
+            TextView pill = (TextView) view;
+            ColorStateList plain = pill.getCompoundDrawableTintList();
+            if (plain == null) continue;   // a top_bar_apps logo keeps its own colours
+            ColorStateList ink = new ColorStateList(states, new int[]{plain.getColorForState(focused, Color.BLACK),
+                    plain.getColorForState(on, Color.WHITE), light});
+            pill.setTextColor(ink);
+            if (view == btnWifi && wifiOnlineTint != null) continue;
+            pill.setCompoundDrawableTintList(ink);
+        }
     }
 
     private static void setFestiveIcon(TextView pill, Drawable icon) {
@@ -3809,6 +3949,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         popup.setWidth(Math.max((int) (220 * density), Math.min(panel.getMeasuredWidth(), (int) (360 * density))));
         dropIn(popup, panel, anchor, getResources().getBoolean(R.bool.rtl_menu_bar) ? Gravity.START : Gravity.END);
         rows.getChildAt(0).requestFocus();
+    }
+
+    /** The palette button: straight to the wallpaper or holiday theme list, or to all of Launcher settings. */
+    private void showLookMenu(View anchor) {
+        View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
+        LinearLayout rows = panel.findViewById(R.id.rows);
+        PopupWindow popup = glassPopup(panel, (int) (200 * density));
+        if (holidayThemes) addSettingsMenuRow(rows, popup, R.string.holiday_label,
+                () -> openLauncherSettings(LauncherSettingsActivity.PICK_HOLIDAY));
+        addSettingsMenuRow(rows, popup, R.string.wallpaper_label,
+                () -> openLauncherSettings(LauncherSettingsActivity.PICK_WALLPAPER));
+        addSettingsMenuRow(rows, popup, R.string.launcher_settings, () -> openLauncherSettings(null));
+        panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        popup.setWidth(Math.max((int) (200 * density), panel.getMeasuredWidth()));
+        dropIn(popup, panel, anchor, getResources().getBoolean(R.bool.rtl_menu_bar) ? Gravity.START : Gravity.END);
+        rows.getChildAt(0).requestFocus();
+    }
+
+    private void openLauncherSettings(String pick) {
+        startActivityForResult(new Intent(this, LauncherSettingsActivity.class)
+                .putExtra(LauncherSettingsActivity.EXTRA_PICK, pick), LAUNCHER_SETTINGS_REQUEST);
     }
 
     /** The header opens launcher settings directly; hold OK keeps the extra home actions available. */

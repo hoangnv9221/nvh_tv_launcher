@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A painter's palette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,2.500C6.500,2.500 2,6.750 2,12C2,17.250 6.500,21.500 12,21.500C13.200,21.500 14,20.600 14,19.500C14,18.900 13.750,18.450 13.450,18.050C13.150,17.650 13,17.250 13,16.800C13,15.800 13.800,15 14.800,15H17C19.800,15 22,12.800 22,10C22,5.800 17.500,2.500 12,2.500ZM5.100,11.500a1.500,1.500 0,1 0 3,0a1.500,1.500 0,1 0 -3,0ZM8,7.500a1.500,1.500 0,1 0 3,0a1.500,1.500 0,1 0 -3,0ZM13,7.500a1.500,1.500 0,1 0 3,0a1.500,1.500 0,1 0 -3,0ZM16.100,11a1.500,1.500 0,1 0 3,0a1.500,1.500 0,1 0 -3,0Z" />
+</vector>
