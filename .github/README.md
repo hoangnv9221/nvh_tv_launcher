@@ -1,14 +1,14 @@
-# NVH TV Launcher
+# MyCleanTV Launcher
 
-![NVH TV Launcher](../docs/nvh-banner.png)
+![MyCleanTV Launcher](../docs/mycleantv-banner.png)
 
-NVH TV Launcher là màn hình chính (launcher) cho Android TV và Google TV, thay thế giao diện Home của hãng. Launcher có lưới ứng dụng, thanh dock với các ứng dụng truyền hình và giải trí phổ biến tại Việt Nam, hình nền và giao diện theo mùa lễ. Không có quyền truy cập mạng, không gửi dữ liệu đi đâu.
+MyCleanTV Launcher là màn hình chính (launcher) cho Android TV và Google TV, thay thế giao diện Home của hãng. Launcher có lưới ứng dụng, thanh dock với các ứng dụng truyền hình và giải trí phổ biến tại Việt Nam, hình nền và giao diện theo mùa lễ. Không có quyền truy cập mạng, không gửi dữ liệu đi đâu.
 
 Ứng dụng chạy trên Android 8.0 trở lên. Hướng dẫn cài đặt và tùy chỉnh chi tiết nằm trong [../docs/launcher.md](../docs/launcher.md).
 
 ## Nguồn gốc và ghi công
 
-NVH TV Launcher được xây dựng trên [CleanYourTV](https://github.com/Gathin23/cleanyourtv) của Gathin, phát hành theo giấy phép MIT. Bản quyền gốc được giữ nguyên trong [../LICENSE](../LICENSE). Hướng dẫn gốc của dự án là [../README.md](../README.md).
+MyCleanTV Launcher được xây dựng trên [CleanYourTV](https://github.com/Gathin23/cleanyourtv) của Gathin, phát hành theo giấy phép MIT. Bản quyền gốc được giữ nguyên trong [../LICENSE](../LICENSE). Hướng dẫn gốc của dự án là [../README.md](../README.md).
 
 Đây là bản cá nhân, độc lập, không phải bản phát hành chính thức của CleanYourTV.
 
@@ -31,7 +31,7 @@ Các thiết lập trên đều lấy từ `launcher/app/src/main/res/values/con
 
 Tải file APK mới nhất:
 
-https://github.com/hoangnv9221/nvh_tv_launcher/releases/latest/download/NVH-TV-Launcher.apk
+https://github.com/hoangnv9221/nvh_tv_launcher/releases/latest/download/MyCleanTV-Launcher.apk
 
 APK do GitHub Actions dựng (xem mục [Tự dựng APK](#tự-dựng-apk)). Yêu cầu Android 8.0 trở lên (SDK 26).
 
@@ -42,13 +42,13 @@ APK do GitHub Actions dựng (xem mục [Tự dựng APK](#tự-dựng-apk)). Y�
 
    ```
    adb connect <tv ip>:5555
-   adb install -r NVH-TV-Launcher.apk
+   adb install -r MyCleanTV-Launcher.apk
    adb shell cmd package set-home-activity com.gathin.tvhome/.MainActivity
    ```
 
-3. Nhấn nút Home trên điều khiển để kiểm tra. Nếu NVH TV Launcher mở ra, nó đã là Home.
+3. Nhấn nút Home trên điều khiển để kiểm tra. Nếu MyCleanTV Launcher mở ra, nó đã là Home.
 
-**Cảnh báo:** không tắt launcher gốc của TV trước khi đã xác nhận NVH TV Launcher là Home. Nếu tắt trước, TV có thể không còn màn hình chính để quay lại.
+**Cảnh báo:** không tắt launcher gốc của TV trước khi đã xác nhận MyCleanTV Launcher là Home. Nếu tắt trước, TV có thể không còn màn hình chính để quay lại.
 
 Khi cài xong, tắt gỡ lỗi ADB trong Tùy chọn nhà phát triển.
 
@@ -74,19 +74,19 @@ Quyền vị trí được script cấp cho launcher. Android cần quyền này
 Trạng thái hiện tại, nói thẳng:
 
 - Theo yêu cầu hệ thống của APK (SDK 26 trở lên), Fire OS 7 và Fire OS 8 cài được và mở launcher như một ứng dụng thông thường. **Phiên bản này chưa được thử trên Fire TV thật.**
-- Fire OS giữ quyền Home cho launcher của Amazon. Vì vậy NVH TV Launcher **không thể đặt làm Home mặc định** trên Fire TV. Lệnh `cmd package set-home-activity` trả về `Success` nhưng Home vẫn mở launcher của Amazon ([../docs/TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md), mục Fire TV).
+- Fire OS giữ quyền Home cho launcher của Amazon. Vì vậy MyCleanTV Launcher **không thể đặt làm Home mặc định** trên Fire TV. Lệnh `cmd package set-home-activity` trả về `Success` nhưng Home vẫn mở launcher của Amazon ([../docs/TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md), mục Fire TV).
 - Tùy chọn `stock_home_redirect` đưa người dùng về launcher này khi Home của Amazon mở ra. Theo báo cáo, tùy chọn này chỉ chạy trên Fire TV Stick 4K (AFTKM, Fire OS 8). Xem [../examples/amazon-fire-tv-stick-4k-2023/debloat.txt](../examples/amazon-fire-tv-stick-4k-2023/debloat.txt) và phần chú thích `stock_home_redirect` trong `config.xml`.
 - Fire OS 6 trở xuống (SDK 25 trở xuống) không cài được APK này.
 - Fire TV Stick 4K Select chạy Vega OS, không phải Android, nên không cài được APK.
 
 Cách cài trên Fire TV:
 
-- Bật **Gỡ lỗi ADB** trong Cài đặt > My Fire TV > Tùy chọn nhà phát triển (Developer options). Sau đó chạy `adb connect <tv ip>:5555` và `adb install -r NVH-TV-Launcher.apk` như trên.
+- Bật **Gỡ lỗi ADB** trong Cài đặt > My Fire TV > Tùy chọn nhà phát triển (Developer options). Sau đó chạy `adb connect <tv ip>:5555` và `adb install -r MyCleanTV-Launcher.apk` như trên.
 - Hoặc dùng ứng dụng Downloader, nhập đường dẫn APK ở mục [Tải về](#tải-về).
 
 ## Tự dựng APK
 
-Workflow **Build APK** (`.github/workflows/nvh-apk.yml`) dựng APK trên GitHub Actions. Đẩy một tag có dạng `nvh-v*` sẽ tạo một bản phát hành (release) kèm file APK.
+Workflow **Build APK** (`.github/workflows/nvh-apk.yml`) dựng APK trên GitHub Actions. Đẩy một tag có dạng `mctv-v*` sẽ tạo một bản phát hành (release) kèm file APK.
 
 APK được ký bằng secret của kho lưu trữ `NVH_DEBUG_KEYSTORE_BASE64`. Nếu không có secret này, APK là bản dùng thử: các bản dựng sau không cập nhật đè lên được.
 

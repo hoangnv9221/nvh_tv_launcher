@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- The NVH fork's name and credit, kept apart from strings.xml so merges from upstream stay easy. -->
-    <string name="nvh_app_name" translatable="false">NVH TV Launcher</string>
-    <string name="nvh_credit" tools:ignore="MissingTranslation">NVH TV Launcher, based on CleanYourTV by Gathin (MIT licence)</string>
+    <!-- This fork's name and credit, kept apart from strings.xml so merges from upstream stay easy. -->
+    <string name="nvh_app_name" translatable="false">MyCleanTV Launcher</string>
+    <string name="nvh_credit" tools:ignore="MissingTranslation">MyCleanTV Launcher, based on CleanYourTV by Gathin (MIT licence)</string>
 </resources>
