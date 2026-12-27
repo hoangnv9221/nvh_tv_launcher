@@ -22,6 +22,8 @@ Các thay đổi trong mã nguồn so với CleanYourTV:
 - **Nút trên thanh trên dạng biểu tượng tròn:** Wi-Fi, Cài đặt và Inputs chỉ hiện biểu tượng.
 - **Giao diện theo mùa lễ** (`holiday_themes`): Tết, Trung thu, Halloween, Giáng sinh và các mùa trong năm, có cánh hoa, tuyết hoặc lá rơi và **12 ảnh nền 4K có sẵn trong APK**. Bật mặc định, tự đổi theo ngày; đổi hoặc tắt bằng nút bảng màu trên thanh trên.
 - **Chọn hình nền từ bộ nhớ TV** (`wallpaper_from_storage`): duyệt ảnh trong bộ nhớ trong hoặc USB, giữ một bản 1080p trong thư mục của launcher. Bật mặc định; Android chỉ hỏi quyền đọc ảnh khi bạn mở mục này.
+- **Ẩn ứng dụng khỏi launcher:** giữ OK trên ứng dụng rồi chọn **Ẩn ứng dụng**. Hiện lại tại Cài đặt launcher > **Ứng dụng đã ẩn**. Ứng dụng vẫn được cài trên TV, chỉ không hiện trong launcher.
+- **Chọn ngôn ngữ riêng cho launcher:** Cài đặt launcher > **Ngôn ngữ**, gồm Ngôn ngữ hệ thống (mặc định) và Tiếng Việt. Dành cho thiết bị không có tiếng Việt như Fire TV; ngôn ngữ của TV và ứng dụng khác không đổi.
 - **Bỏ thanh dock riêng** (`dock_row`): mọi ứng dụng nằm trong một lưới đều nhau, hàng kế tiếp hiện một phần (`next_row_peek`), phím phải/trái đi sang hàng kế tiếp (`row_wrap`), các hàng mờ dần dưới đồng hồ (`fade_rows`). Đặt `dock_row` thành `true` nếu muốn có lại thanh dock.
 - **Tên ứng dụng ở dock** (`dock_names`): tắt mặc định.
 - **Nút Tín hiệu** trên thanh trên, chỉ dùng khi TV có ứng dụng riêng `local.channellogo`.
@@ -89,7 +91,7 @@ Cách cài trên Fire TV:
 
 ## Tự dựng APK
 
-Workflow **Build APK** (`.github/workflows/nvh-apk.yml`) dựng APK trên GitHub Actions. Đẩy một tag có dạng `mctv-v*` sẽ tạo một bản phát hành (release) kèm file APK.
+Workflow **Build APK** (`.github/workflows/nvh-apk.yml`) dựng APK trên GitHub Actions. Mỗi lần chạy có sẵn file `.apk` để tải thẳng, không nén zip, ở cuối trang của lần chạy (cần đăng nhập GitHub). Đẩy một tag có dạng `mctv-v*` sẽ tạo một bản phát hành (release) kèm file APK.
 
 APK được ký bằng secret của kho lưu trữ `NVH_DEBUG_KEYSTORE_BASE64`. Nếu không có secret này, APK là bản dùng thử: các bản dựng sau không cập nhật đè lên được.
 
