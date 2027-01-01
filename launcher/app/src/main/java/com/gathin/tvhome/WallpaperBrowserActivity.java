@@ -9,10 +9,8 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Shader;
 import android.media.ExifInterface;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -45,9 +43,13 @@ import java.util.concurrent.Executors;
 /**
  * Launcher settings > Wallpaper > Choose from the TV's storage: every picture Android's media index knows, USB
  * drives included, newest first, as a grid for the remote. OK copies the picture, cropped to 1080p, into the
- * launcher's own files, so it stays when the original is deleted or the drive is unplugged.
+ * launcher's own files, so it stays when the original is deleted or the drive is unplugged. With
+ * {@link #EXTRA_BANNER_FOR} the picture becomes that package's tile banner instead (AppBanners).
  */
 public final class WallpaperBrowserActivity extends Activity {
+    /** Package whose tile banner is being chosen; absent for the wallpaper. */
+    static final String EXTRA_BANNER_FOR = "banner_for";
+
     private static final int COLUMNS = 5;
     private static final int MAX_PICTURES = 500;
     private static final int WIDTH = 1920, HEIGHT = 1080;
@@ -77,6 +79,7 @@ public final class WallpaperBrowserActivity extends Activity {
     private View allow;
     private boolean asked;
     private boolean saving;
+    private String bannerFor;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -87,6 +90,17 @@ public final class WallpaperBrowserActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_wallpaper_browser);
+        bannerFor = getIntent().getStringExtra(EXTRA_BANNER_FOR);
+        if (bannerFor != null) {
+            ((TextView) findViewById(R.id.browserTitle)).setText(R.string.tile_change_banner);
+            View ownBanner = findViewById(R.id.browserDefaultBanner);
+            if (AppBanners.has(this, bannerFor)) ownBanner.setVisibility(View.VISIBLE);
+            ownBanner.setOnClickListener(v -> {
+                if (saving) return;
+                if (AppBanners.remove(this, bannerFor)) AppBanners.changed = true;
+                finish();
+            });
+        }
         message = findViewById(R.id.browserMessage);
         allow = findViewById(R.id.browserAllow);
         allow.setOnClickListener(v -> ask());
@@ -213,7 +227,10 @@ public final class WallpaperBrowserActivity extends Activity {
         if (saving) return;
         saving = true;
         work.execute(() -> {
-            boolean saved = save(picture.uri);
+            boolean saved = bannerFor == null
+                    ? save(picture.uri, Config.myWallpaper(this), WIDTH, HEIGHT, false)
+                    : save(picture.uri, AppBanners.file(this, bannerFor), AppBanners.WIDTH, AppBanners.HEIGHT, true);
+            if (saved && bannerFor != null) AppBanners.changed = true;
             runOnUiThread(() -> {
                 saving = false;
                 if (isDestroyed()) return;
@@ -227,27 +244,27 @@ public final class WallpaperBrowserActivity extends Activity {
         });
     }
 
-    /** Writes the picture, upright and cropped to 1920x1080, over the previous one; false leaves that untouched. */
-    private boolean save(Uri uri) {
-        File target = Config.myWallpaper(this);
+    /**
+     * Writes the picture, upright and cropped to width x height, over the previous one; false leaves that untouched.
+     * A banner keeps its transparent parts, where the tile's card shows through; a wallpaper gets black there.
+     */
+    private boolean save(Uri uri, File target, int width, int height, boolean banner) {
         File temp = new File(target.getPath() + ".tmp");
         try {
-            Bitmap source = decode(uri, WIDTH, HEIGHT);
+            File dir = target.getParentFile();
+            if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return false;
+            Bitmap source = decode(uri, width, height);
             if (source == null) return false;
             Matrix turn = orientation(uri);
-            Matrix place = cover(source.getWidth(), source.getHeight(), turn);
-            Bitmap out = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+            Matrix place = place(source.getWidth(), source.getHeight(), turn, width, height, banner && source.hasAlpha());
+            Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(out);
-            canvas.drawColor(0xFF000000);   // under a transparent PNG
+            if (!banner) canvas.drawColor(0xFF000000);   // under a transparent PNG
+            else out.setHasAlpha(source.hasAlpha());
             canvas.drawBitmap(source, place, new Paint(Paint.FILTER_BITMAP_FLAG));
             source.recycle();
-            // The clock and the app names are white: shade the picture behind them once, here.
-            Paint shade = new Paint();
-            shade.setShader(new LinearGradient(0, 0, 0, HEIGHT, new int[]{0xB3000000, 0x99000000, 0x40000000, 0x40000000, 0x8C000000},
-                    new float[]{0, 0.17f, 0.36f, 0.62f, 1}, Shader.TileMode.CLAMP));
-            canvas.drawRect(0, 0, WIDTH, HEIGHT, shade);
             try (FileOutputStream stream = new FileOutputStream(temp)) {
-                if (!out.compress(Bitmap.CompressFormat.JPEG, 90, stream)) return false;
+                if (!out.compress(banner ? Bitmap.CompressFormat.WEBP : Bitmap.CompressFormat.JPEG, 90, stream)) return false;
             }
             out.recycle();
             return temp.renameTo(target);
@@ -258,15 +275,16 @@ public final class WallpaperBrowserActivity extends Activity {
         }
     }
 
-    /** The picture turned upright, then scaled and centred so it covers the screen. */
-    private static Matrix cover(int width, int height, Matrix turn) {
+    /** The picture turned upright, then scaled and centred so it covers toWidth x toHeight, or fits inside (a cut-out logo). */
+    private static Matrix place(int width, int height, Matrix turn, int toWidth, int toHeight, boolean fit) {
         android.graphics.RectF box = new android.graphics.RectF(0, 0, width, height);
         Matrix m = new Matrix(turn);
         m.mapRect(box);
-        float scale = Math.max(WIDTH / box.width(), HEIGHT / box.height());
+        float across = toWidth / box.width(), down = toHeight / box.height();
+        float scale = fit ? Math.min(across, down) : Math.max(across, down);
         m.postTranslate(-box.centerX(), -box.centerY());
         m.postScale(scale, scale);
-        m.postTranslate(WIDTH / 2f, HEIGHT / 2f);
+        m.postTranslate(toWidth / 2f, toHeight / 2f);
         return m;
     }
 

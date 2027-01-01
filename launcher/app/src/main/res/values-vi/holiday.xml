@@ -38,4 +38,6 @@
     <string name="wallpaper_browse_denied">Launcher cần quyền đọc ảnh trên TV.</string>
     <string name="wallpaper_browse_allow">Cho phép</string>
     <string name="wallpaper_browse_failed">Không mở được ảnh này</string>
+    <string name="tile_change_banner">Đổi banner</string>
+    <string name="tile_default_banner">Dùng banner mặc định</string>
 </resources>

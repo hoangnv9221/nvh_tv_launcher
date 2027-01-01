@@ -10,11 +10,21 @@
     android:paddingEnd="56dp">
 
     <TextView
+        android:id="@+id/browserTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/wallpaper_label"
         android:textColor="#FFFFFFFF"
         android:textSize="28sp" />
+
+    <!-- Only while choosing a tile's banner, and only when that tile has one of the owner's. -->
+    <TextView
+        android:id="@+id/browserDefaultBanner"
+        style="@style/SettingsRow"
+        android:layout_width="wrap_content"
+        android:layout_marginTop="18dp"
+        android:text="@string/tile_default_banner"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/browserMessage"

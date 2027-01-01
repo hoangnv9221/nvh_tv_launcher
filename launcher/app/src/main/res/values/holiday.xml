@@ -40,4 +40,6 @@
     <string name="wallpaper_browse_denied">The launcher needs permission to read the TV\'s pictures.</string>
     <string name="wallpaper_browse_allow">Allow</string>
     <string name="wallpaper_browse_failed">This picture cannot be opened</string>
+    <string name="tile_change_banner">Change banner</string>
+    <string name="tile_default_banner">Use the app\'s own banner</string>
 </resources>

@@ -24,6 +24,8 @@ Các thay đổi trong mã nguồn so với CleanYourTV:
 - **Chọn hình nền từ bộ nhớ TV** (`wallpaper_from_storage`): duyệt ảnh trong bộ nhớ trong hoặc USB, giữ một bản 1080p trong thư mục của launcher. Bật mặc định; Android chỉ hỏi quyền đọc ảnh khi bạn mở mục này.
 - **Ẩn ứng dụng khỏi launcher:** giữ OK trên ứng dụng rồi chọn **Ẩn ứng dụng**. Hiện lại tại Cài đặt launcher > **Ứng dụng đã ẩn**. Ứng dụng vẫn được cài trên TV, chỉ không hiện trong launcher.
 - **Chọn ngôn ngữ riêng cho launcher:** Cài đặt launcher > **Ngôn ngữ**, gồm Ngôn ngữ hệ thống (mặc định) và Tiếng Việt. Dành cho thiết bị không có tiếng Việt như Fire TV; ngôn ngữ của TV và ứng dụng khác không đổi.
+- **Đổi banner ứng dụng:** nhấn giữ OK trên một ứng dụng, chọn **Đổi banner** rồi chọn ảnh từ bộ nhớ TV (ảnh 16:9 là vừa nhất; ảnh khác tỷ lệ bị cắt cho đầy khung, logo nền trong suốt thì thu vừa khung). Trong màn hình đó, **Dùng banner mặc định** đưa về banner gốc.
+- **Chữ có đổ bóng** trên màn hình chính, để đọc được trên hình nền sáng.
 - **Bỏ thanh dock riêng** (`dock_row`): mọi ứng dụng nằm trong một lưới đều nhau, hàng kế tiếp hiện một phần (`next_row_peek`), phím phải/trái đi sang hàng kế tiếp (`row_wrap`), các hàng mờ dần dưới đồng hồ (`fade_rows`). Đặt `dock_row` thành `true` nếu muốn có lại thanh dock.
 - **Tên ứng dụng ở dock** (`dock_names`): tắt mặc định.
 - **Nút Tín hiệu** trên thanh trên, chỉ dùng khi TV có ứng dụng riêng `local.channellogo`.

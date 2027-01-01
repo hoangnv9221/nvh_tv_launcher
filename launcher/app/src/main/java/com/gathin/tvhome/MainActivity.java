@@ -535,6 +535,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         root = findViewById(R.id.root);
         root.setBackgroundColor(cfg.backgroundColor);
+        // Not the pills: they have their own glass, and dark text on white while focused.
+        root.setClipChildren(false);
+        for (int id : new int[]{R.id.leftBlock, R.id.stats, R.id.hero, R.id.racePanel}) TextShadow.apply(findViewById(id));
         // root fills the window with an opaque colour (Config keeps background_color opaque), so the window's own
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
@@ -1196,6 +1199,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         restartIdleClock();
         promptsPaused = false;
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
+        if (AppBanners.changed) {
+            AppBanners.changed = false;
+            tileRefresh.invalidate();
+        }
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
             case REBUILD:
                 tilesReady = false;
@@ -4119,6 +4126,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             pickUp(at);
             Toast.makeText(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
         });
+        addSettingsMenuRow(rows, popup, R.string.tile_change_banner, () -> startActivity(
+                new Intent(this, WallpaperBrowserActivity.class).putExtra(WallpaperBrowserActivity.EXTRA_BANNER_FOR, pkg)));
         if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.library_remove_shortcut, () -> {
             if (LibraryApps.save(this, pkg, false)) reloadApps(false);
             else Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
