@@ -12,7 +12,8 @@ import android.view.View;
 import java.util.Random;
 
 /**
- * A holiday or season theme's light drift behind the tiles: petals, snow, leaves (autumn or young green ones), fireflies or golden sparks. It
+ * A holiday or season theme's light drift behind the tiles: petals (pink peach and yellow apricot blossom ones), snow,
+ * leaves (autumn or young green ones), fireflies or golden sparks. It
  * plays for {@link #DURATION_MS} after Home appears, fading in and out, and then stops drawing altogether. Takes no
  * focus and allocates nothing per frame.
  */
@@ -23,7 +24,8 @@ final class DriftView extends View {
     private static final int COUNT = 26;
     private static final double TAU = 2 * Math.PI;
     private static final int[][] COLORS = {
-            {0xFFFFC2D4, 0xFFFF9DB8, 0xFFFFDDE6},
+            // Pink peach and yellow apricot in turn: even ones are peach, odd ones apricot, which picks their shape.
+            {0xFFFFC2D4, 0xFFFFD83A, 0xFFFF9DB8, 0xFFFFC91F, 0xFFFFDDE6, 0xFFFFE566},
             {0xFFFFFFFF, 0xFFE4F1FF},
             {0xFFE08A3A, 0xFFC9622B, 0xFFE8B04A},
             {0xFFE9FF9A, 0xFFFFE98A},
@@ -34,6 +36,7 @@ final class DriftView extends View {
     private final int kind;
     private final float density;
     private final Path shape = new Path();
+    private final Path apricot; // the second petal shape, for PETALS only
     private final Paint[] paints;
     private final float[] x = new float[COUNT], y = new float[COUNT], speed = new float[COUNT], size = new float[COUNT],
             sway = new float[COUNT], phase = new float[COUNT], spin = new float[COUNT];
@@ -65,7 +68,18 @@ final class DriftView extends View {
             shape.lineTo(0, -0.72f);
             shape.lineTo(0.15f, -0.95f);
             shape.cubicTo(0.8f, -0.8f, 0.9f, 0.4f, 0, 1);
+            // Apricot blossom: a round fan on a narrow base, a wavy top edge and no notch.
+            apricot = new Path();
+            apricot.moveTo(0, 1);
+            apricot.cubicTo(-0.2f, 0.65f, -0.85f, 0.25f, -0.82f, -0.35f);
+            apricot.cubicTo(-0.8f, -0.8f, -0.55f, -1f, -0.3f, -0.86f);
+            apricot.cubicTo(-0.15f, -0.78f, -0.12f, -0.95f, 0, -0.95f);
+            apricot.cubicTo(0.12f, -0.95f, 0.15f, -0.78f, 0.3f, -0.86f);
+            apricot.cubicTo(0.55f, -1f, 0.8f, -0.8f, 0.82f, -0.35f);
+            apricot.cubicTo(0.85f, 0.25f, 0.2f, 0.65f, 0, 1);
+            apricot.close();
         } else {
+            apricot = null;
             shape.moveTo(0, -1);
             shape.cubicTo(0.75f, -0.45f, 0.6f, 0.45f, 0.05f, 0.8f);
             shape.lineTo(0.08f, 1.15f);
@@ -135,7 +149,7 @@ final class DriftView extends View {
                 canvas.rotate(phase[i] * 57 + spin[i] * secs);
                 // Turning over as it falls: never quite edge-on, which would flicker.
                 canvas.scale(size[i] * (0.45f + 0.55f * Math.abs((float) Math.cos(1.3f * secs + phase[i]))), size[i]);
-                canvas.drawPath(shape, paint);
+                canvas.drawPath(kind == PETALS && i % 2 == 1 ? apricot : shape, paint);
             }
             canvas.restoreToCount(save);
         }

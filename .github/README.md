@@ -20,7 +20,7 @@ Các thay đổi trong mã nguồn so với CleanYourTV:
 - **Lưới 6 cột** thay cho 4 cột.
 - **Ngày âm lịch bật mặc định** dưới đồng hồ.
 - **Nút trên thanh trên dạng biểu tượng tròn:** Wi-Fi, Cài đặt và Inputs chỉ hiện biểu tượng.
-- **Giao diện theo mùa lễ** (`holiday_themes`): Tết, Trung thu, Halloween, Giáng sinh và các mùa trong năm, có cánh hoa, tuyết hoặc lá rơi và **12 ảnh nền Full HD có sẵn trong APK**. Bật mặc định, tự đổi theo ngày; đổi hoặc tắt bằng nút bảng màu trên thanh trên.
+- **Giao diện theo mùa lễ** (`holiday_themes`): Tết, Trung thu, Halloween, Giáng sinh và các mùa trong năm, có cánh hoa đào và hoa mai, tuyết hoặc lá rơi và **12 ảnh nền Full HD có sẵn trong APK**. Bật mặc định, tự đổi theo ngày; đổi hoặc tắt bằng nút bảng màu trên thanh trên.
 - **Chọn hình nền từ bộ nhớ TV** (`wallpaper_from_storage`): duyệt ảnh trong bộ nhớ trong hoặc USB, giữ một bản 1080p trong thư mục của launcher. Bật mặc định; Android chỉ hỏi quyền đọc ảnh khi bạn mở mục này.
 - **Ẩn ứng dụng khỏi launcher:** giữ OK trên ứng dụng rồi chọn **Ẩn ứng dụng**. Hiện lại tại Cài đặt launcher > **Ứng dụng đã ẩn**. Ứng dụng vẫn được cài trên TV, chỉ không hiện trong launcher.
 - **Chọn ngôn ngữ riêng cho launcher:** Cài đặt launcher > **Ngôn ngữ**, gồm Ngôn ngữ hệ thống (mặc định) và Tiếng Việt. Dành cho thiết bị không có tiếng Việt như Fire TV; ngôn ngữ của TV và ứng dụng khác không đổi.
