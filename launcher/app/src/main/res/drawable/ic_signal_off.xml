@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signal readings off: the bars of ic_signal_on as outlines, inset by half the stroke to keep the same edges. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.2"
+        android:pathData="M2.6,17.6h2.8v2.8h-2.8z M7.9,13.6h2.8v6.8h-2.8z M13.3,9.6h2.8v10.8h-2.8z M18.6,4.6h2.8v15.8h-2.8z" />
+</vector>

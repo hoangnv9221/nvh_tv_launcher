@@ -339,13 +339,16 @@
                 android:focusable="false"
                 android:visibility="gone" />
 
+            <!-- The negative top margin centres a 42dp button's icon on the 12sp greeting line. The negative end
+                 margin puts the icon's edge 40dp from the screen's: level with the greeting's 60dp, the small icons look set in. -->
             <LinearLayout
                 android:id="@+id/topButtons"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
-                android:layout_alignBottom="@id/leftBlock"
-                android:layout_marginBottom="6dp"
+                android:layout_alignParentTop="true"
+                android:layout_marginTop="-13dp"
+                android:layout_marginEnd="-26dp"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:orientation="horizontal">
@@ -378,17 +381,9 @@
                 <TextView
                     android:id="@+id/btnReorder"
                     style="@style/TopButtonIcon"
+                    android:background="@drawable/reorder_button_bg"
                     android:contentDescription="@string/reorder"
                     android:drawableStart="@drawable/ic_swap_vert"
-                    android:nextFocusDown="@+id/grid" />
-
-                <!-- Wallpaper and holiday theme, shown while holiday_themes or wallpaper_from_storage is on. -->
-                <TextView
-                    android:id="@+id/btnLook"
-                    style="@style/TopButtonIcon"
-                    android:visibility="gone"
-                    android:contentDescription="@string/look"
-                    android:drawableStart="@drawable/ic_look"
                     android:nextFocusDown="@+id/grid" />
 
                 <TextView
@@ -406,11 +401,10 @@
                     android:drawableStart="@drawable/ic_settings"
                     android:nextFocusDown="@+id/grid" />
 
-                <!-- Turns on the signal readings of the Channel logo app; white while they are on. -->
+                <!-- Turns on the signal readings of the Channel logo app; solid and blue while they are on. -->
                 <TextView
                     android:id="@+id/btnSignal"
                     style="@style/TopButtonIcon"
-                    android:background="@drawable/signal_bg"
                     android:drawableStart="@drawable/ic_signal"
                     android:drawableTint="@drawable/signal_ink"
                     android:contentDescription="@string/signal"

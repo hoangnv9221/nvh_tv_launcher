@@ -8,4 +8,5 @@
     <string name="hidden_apps_failed">Không lưu được lựa chọn ẩn ứng dụng</string>
     <string name="hide_app">Ẩn ứng dụng</string>
     <string name="hide_app_done">Đã ẩn ứng dụng. Muốn hiện lại: Cài đặt launcher, rồi chọn Ứng dụng đã ẩn.</string>
+    <string name="system_settings">Cài đặt hệ thống</string>
 </resources>

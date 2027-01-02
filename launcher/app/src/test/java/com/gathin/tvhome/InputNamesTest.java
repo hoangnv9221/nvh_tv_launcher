@@ -3,7 +3,9 @@ package com.gathin.tvhome;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class InputNamesTest {
     @Test public void philipsTypeBecomesAnEmoji() {
@@ -24,6 +26,14 @@ public class InputNamesTest {
         assertNull(InputNames.tidy("null"));
         assertNull(InputNames.tidy("  "));
         assertNull(InputNames.tidy(null));
+    }
+
+    @Test public void theAudioReturnChannelIsToldByItsServiceName() {
+        assertTrue(InputNames.isArc("com.mediatek.tvinput/.ARCInputService/HW1"));
+        assertTrue(InputNames.isArc("com.mediatek.tvinput/com.mediatek.tvinput.ARCInputService/HW1"));
+        assertFalse(InputNames.isArc("com.mediatek.tvinput/.hdmi.HDMIInputService/HW2"));
+        assertFalse(InputNames.isArc("HDMI 1 (ARC)"));
+        assertFalse(InputNames.isArc(null));
     }
 
     @Test public void otherNamesAreKept() {

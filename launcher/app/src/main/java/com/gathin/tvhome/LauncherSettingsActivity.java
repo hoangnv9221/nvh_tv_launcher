@@ -34,7 +34,11 @@ public final class LauncherSettingsActivity extends Activity {
     /** Opened for one list only ({@link #PICK_WALLPAPER}, {@link #PICK_HOLIDAY}): back to Home once it closes. */
     static final String EXTRA_PICK = "com.gathin.tvhome.extra.PICK";
     static final String PICK_WALLPAPER = "wallpaper", PICK_HOLIDAY = "holiday";
+    /** A list opened with {@link #EXTRA_PICK} closed without a choice; the result carries that extra back. */
+    static final int RESULT_BACK = RESULT_FIRST_USER;
     private boolean pickOnly;
+    /** A choice was saved while this screen was open. */
+    private boolean choiceMade;
     private boolean browsing;
     private SharedPreferences choices;
     private final TextView[] columnChoices = new TextView[4];
@@ -175,9 +179,14 @@ public final class LauncherSettingsActivity extends Activity {
         state.putBoolean("browsing", browsing);
     }
 
-    /** A list closed, by a choice or by Back. */
+    /** A list closed, by a choice or by Back (or Cancel). */
     private void pickerClosed() {
-        if (pickOnly && !browsing && !isChangingConfigurations()) finish();
+        if (!pickOnly || browsing || isChangingConfigurations()) return;
+        // Not when already finishing: then Home's button is clearing this screen, and Home must stay as it is.
+        if (!choiceMade && !isFinishing()) {
+            setResult(RESULT_BACK, new Intent().putExtra(EXTRA_PICK, getIntent().getStringExtra(EXTRA_PICK)));
+        }
+        finish();
     }
 
     private void reverseRow(TextView[] views) {
@@ -402,6 +411,7 @@ public final class LauncherSettingsActivity extends Activity {
      * settings are left with Back or with the remote's Home button (which cancels the activity result).
      */
     private void changed() {
+        choiceMade = true;
         setResult(RESULT_OK);
         choices.edit().putLong(Config.SETTINGS_REVISION_KEY,
                 choices.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).apply();

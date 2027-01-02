@@ -12,6 +12,15 @@ final class InputNames {
     private InputNames() {
     }
 
+    /**
+     * MediaTek boxes (Fire TV Stick) register the audio return channel as an input of its own
+     * ("com.mediatek.tvinput/.ARCInputService/HW1"). There is nothing to watch on it, so the Inputs menu leaves it
+     * out. Only the id is read: an HDMI port labelled "HDMI 1 (ARC)" stays.
+     */
+    static boolean isArc(String inputId) {
+        return inputId != null && inputId.contains("ARCInputService");
+    }
+
     static String tidy(CharSequence raw) {
         if (raw == null) return null;
         String s = raw.toString().trim();

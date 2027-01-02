@@ -597,7 +597,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   (`com.tcl.tvinput`) hides the row again, because it has no launcher activity, and both packages
   have to stay enabled. A Live TV app with no leanback entry takes `live_tv_action` for the action
   that starts it, and a set you would rather drive from the firmware's own source panel takes
-  `source_panel_service`, which makes the Inputs pill open that instead. Not confirmed on #2716's
+  `source_panel_service`, which makes the Inputs pill (or its row in the Settings dropdown) open that instead. Not confirmed on #2716's
   set yet.
 - **Picking HDMI 1 in the Inputs menu opened an unrelated app**, seen on an RCA Android TV 9
   (Toptech/Zeasn firmware `RTK2851P`, Realtek RTD2851P,
@@ -616,7 +616,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   `live_tv_package` does not help: it is applied as `setPackage` on the Live TV row only, and the
   HDMI and AV rows carry no package. Until the launcher checks that the handler is a TV-input app,
   hide the rows instead: a theme with `source_panel_service` set and `live_tv_package` empty makes
-  the Inputs pill open the TV's own source panel (what the reporter did), or disable the app that
+  the Inputs pill (or its Settings dropdown row) open the TV's own source panel (what the reporter did), or disable the app that
   answers when it is not a Live TV or input app. `tools/disable.sh` (`disable.ps1`) keeps any listed
   app that query names and skips it with "the TV opens its HDMI/AV inputs and channels with it", so
   put its line in a list of its own and apply that with `HANDLERS_ALLOW=1` (`$env:HANDLERS_ALLOW`):
@@ -1813,7 +1813,7 @@ installer writes back only the helpers its switches ask for, so upgrade with the
   `fusion.android.tv.demo`); for any other package it sends `FLAG=OTHER_APP`, the Picture and Sound page.
   The package name is hard-coded in the firmware and the key never reaches the launcher (with
   `settings_key_keycodes: [82]` the log shows only the firmware's `START ... MainSettings` from uid 1000), so
-  no config key fixes it. Use the Settings gear on Home or a Settings tile for the full Settings.
+  no config key fixes it. Use the Settings button on Home (its System settings row) or a Settings tile for the full Settings.
 - **The list still names the helper but `accessibility_enabled` is `0`**, so nothing is bound and the
   button does nothing (not the force stop below): on a TCL C6K Pro (`G08`, Android 14,
   [#1047](https://github.com/Gathin23/cleanyourtv/issues/1047)) a reboot left

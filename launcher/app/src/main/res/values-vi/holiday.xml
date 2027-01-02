@@ -28,7 +28,6 @@
         <item />
         <item />
     </string-array>
-    <string name="look">Giao diện</string>
     <string name="holiday_label">Chủ đề ngày lễ</string>
     <string name="holiday_state">Chủ đề ngày lễ: %1$s</string>
     <string name="holiday_auto">Tự động (%1$s)</string>

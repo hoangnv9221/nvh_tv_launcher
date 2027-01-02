@@ -26,7 +26,7 @@ STRINGS = ROOT / "launcher" / "app" / "src" / "main" / "res" / "values" / "strin
 GUIDE = ROOT / "docs" / "launcher.md"
 VENDOR_NOTE = ROOT / "docs" / "devices" / "xiaomi-mitv-mteq0" / "xiaomi-mitv-mteq0.md"
 
-METHOD = "private void showSettingsMenu()"
+METHOD = "private void showSettingsMenu("
 BLOCK = "## Launcher settings and the default home"
 # addSettingsMenuRow(rows, popup, R.string.<name>, ...), however the call is wrapped.
 ROW = re.compile(r"addSettingsMenuRow\(\s*rows,\s*popup,\s*R\.string\.([a-z_]+)")

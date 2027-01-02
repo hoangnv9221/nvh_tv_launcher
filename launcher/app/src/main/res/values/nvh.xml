@@ -10,5 +10,6 @@
     <string name="hidden_apps_failed" tools:ignore="MissingTranslation">Couldn\'t save the choice of hidden apps</string>
     <string name="hide_app" tools:ignore="MissingTranslation">Hide app</string>
     <string name="hide_app_done" tools:ignore="MissingTranslation">App hidden. To show it again: Launcher settings, then Hidden apps.</string>
+    <string name="system_settings" tools:ignore="MissingTranslation">System settings</string>
     <string name="language_vietnamese" translatable="false">Tiếng Việt</string>
 </resources>

@@ -54,7 +54,9 @@ Themes set the same keys plus a background colour and a wallpaper.
 
 ## Launcher settings and the default home
 
-Click **Settings** for the TV's own settings. Hold OK on it for its menu:
+Click **Settings** for its dropdown: Holiday theme, Wallpaper, Inputs (when the TV has inputs and
+the Inputs pill is hidden, as by default), Launcher settings and **System settings**, which opens the TV's own settings. Hold OK on it for
+its extra menu:
 
 - **Launcher settings**. With `launcher_settings_button` a click opens those instead, and the menu
   leaves the row out.
@@ -67,6 +69,8 @@ Click **Settings** for the TV's own settings. Hold OK on it for its menu:
   With `tile_menu` (on by default since 3.3), holding OK on a tile offers **Move**, which picks that app up straight away.
 - **Restart…** while `HomeKeyService` runs, which opens the system power menu (a launcher may not
   restart the TV itself).
+
+Back in a list opened from that menu (Inputs, Holiday theme, Wallpaper, or Module cards from the hold-OK menu) returns to the menu it came from. In every dropdown, Up on the first row goes to the last and Down on the last goes to the first.
 
 **The tile menu.** With `tile_menu` (on by default since 3.3), holding OK on a tile - or pressing the
 remote's Menu key - opens a small menu: **Add to dock** on a tile outside the dock, **Replace with

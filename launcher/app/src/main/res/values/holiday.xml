@@ -30,7 +30,6 @@
         <item />
         <item />
     </string-array>
-    <string name="look">Theme and wallpaper</string>
     <string name="holiday_label">Holiday theme</string>
     <string name="holiday_state">Holiday theme: %1$s</string>
     <string name="holiday_auto">Automatic (%1$s)</string>

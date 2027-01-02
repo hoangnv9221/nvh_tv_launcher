@@ -57,6 +57,7 @@ import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.SoundEffectConstants;
 import android.view.ViewGroup;
@@ -67,7 +68,6 @@ import android.view.animation.LayoutAnimationController;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -348,6 +348,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private int packageSequence;
     /** The Inputs or Module cards dropdown while one is open, so onPause can close it. */
     private PopupWindow openPopup;
+    /**
+     * Opens the menu the submenu on screen came from. A PopupWindow takes Back itself and only reports that it was
+     * dismissed, so this is set just before a submenu drops in, and every dismissal other than Back clears it first.
+     */
+    private Runnable menuParent;
+    /** The gear menu row to reopen on, after its list was closed without a choice; 0 when there is none. */
+    private int pendingGearRow;
     /** Reorder mode is on (top-bar button). */
     private boolean reordering;
     /** Key of the tile being carried in reorder mode, or null. */
@@ -624,10 +631,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (lunar) lunarDate.setVisibility(View.VISIBLE);
         greetingName = cfg.greetingName;
         if (cfg.dateBelowClock) moveDateBelowClock();
-        if (cfg.dateBelowClock && cfg.iconOnlyButtons && !cfg.topMenu
-                && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
-            alignDateBelowIconsWithClock();
-        }
         if (shamsi) {
             shamsiDate.setVisibility(View.VISIBLE);
             TextView date = findViewById(R.id.date);
@@ -901,23 +904,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
             // settings_button_panel: the on-screen button opens the same quick panel as settings_key_panel's keys.
             else if (buttonPanel) open(new Intent(this, QuickSettingsActivity.class));
-            else open(systemIntent(Settings.ACTION_SETTINGS));
+            else showGearMenu(0);
         });
         btnReorder = findViewById(R.id.btnReorder);
         btnReorder.setOnClickListener(v -> toggleReorder());
         btnReorder.setVisibility(cfg.reorderButton ? View.VISIBLE : View.GONE);
         if (!cfg.showNetworkPill) btnWifi.setVisibility(View.GONE);
         showInputsPill = cfg.showInputsPill;
-        showInputsMenuRow = cfg.showInputsPill;
         btnLibraryTop = findViewById(R.id.btnLibraryTop);
         btnLibraryTop.setOnClickListener(v -> {
             onLibraryRequested();
             libraryFromTopBar = true;   // closing it goes back to this button, not to the pill after the last row
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
-        View btnLook = findViewById(R.id.btnLook);
-        btnLook.setVisibility(cfg.holidayThemes || cfg.wallpaperFromStorage ? View.VISIBLE : View.GONE);
-        btnLook.setOnClickListener(this::showLookMenu);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
@@ -939,14 +938,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             ((TextView) btnSettings).setText(R.string.settings);
             ((TextView) btnSettings).setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_settings, 0, 0, 0);
             if (!iconOnlyButtons) makeIconOnly((TextView) btnSettings);
-            btnSettings.setOnClickListener(v -> showTopMenu());
-            // The lone gear sits at the header's middle, not on its bottom line like the row of pills.
-            LinearLayout topButtons = findViewById(R.id.topButtons);
-            RelativeLayout.LayoutParams tlp = (RelativeLayout.LayoutParams) topButtons.getLayoutParams();
-            tlp.addRule(RelativeLayout.ALIGN_TOP, R.id.leftBlock);
-            tlp.bottomMargin = 0;
-            topButtons.setLayoutParams(tlp);
-            topButtons.setGravity(Gravity.CENTER_VERTICAL);
+            btnSettings.setOnClickListener(v -> showTopMenu(0));
         }
         if (iconOnlyButtons) {
             if (cfg.wifiLabelWidth > 0) btnWifi.setMaxWidth(Math.round(cfg.wifiLabelWidth * density));
@@ -956,12 +948,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
         iconOnlyVpn = vpnPill && cfg.iconOnlyVpn;
         if (iconOnlyVpn) {
-            vpnPlainBackground = btnVpn.getBackground().getConstantState();
             vpnPlainInk = btnVpn.getCompoundDrawableTintList();
             makeIconOnly(btnVpn);
+            vpnPlainBackground = btnVpn.getBackground().getConstantState();
         }
+        // These are round icon buttons in the layouts already, so makeIconOnly() never sees them.
+        shadowIcon((TextView) btnReorder);
+        shadowIcon((TextView) btnLibraryTop);
+        shadowIcon(findViewById(R.id.btnSignal));
         btnSettings.setOnLongClickListener(v -> {
-            showSettingsMenu();
+            showSettingsMenu(0);
             return true;
         });
 
@@ -992,10 +988,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnSettings.setOnKeyListener(pillKeys);
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
-        btnLook.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
-            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnLook, btnSettings,
+            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings,
                     findViewById(R.id.btnSignal)));
             pills.addAll(topAppButtons);
             for (View button : pills) {
@@ -1075,12 +1070,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * VIEW_INPUTS, forwarded by InputsRequestActivity while handle_view_inputs is on: open the Inputs menu once
      * the pill is on screen. The intent is replaced so a later recreate() does not
      * open it again. Nothing to do when the TV has no inputs to list (the pill is hidden then).
-     * top_menu hides the pill, so the list hangs under the gear there, as in showInputs().
+     * Where the pill is switched off, the list hangs under the gear, as in showInputs().
      */
     private boolean openInputsIfAsked(Intent intent) {
         if (intent == null || !ACTION_VIEW_INPUTS.equals(intent.getAction())) return false;
         setIntent(new Intent(Intent.ACTION_MAIN));
-        View anchor = topMenu ? findViewById(R.id.btnSettings) : btnInputs;
+        boolean underGear = inputsUnderGear();
+        // The gear is there with or without inputs, so ask about them here.
+        if (underGear && !hasInputs()) return true;
+        View anchor = underGear ? findViewById(R.id.btnSettings) : btnInputs;
         if (anchor.getVisibility() != View.VISIBLE) return true;
         if (anchor.isLaidOut()) {
             // Android 9 delivers a new intent to a paused activity with a brief resume and pause around it, and
@@ -1137,6 +1135,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        pendingGearRow = 0;
         if (openLauncherSettingsIfAsked(intent)) return;
         if (openLibraryIfAsked(intent)) return;
         if (openInputsIfAsked(intent)) return;
@@ -1243,12 +1242,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /**
-     * Only "Reorder tiles" in Launcher settings still answers with a result: Home rebuilds (the saved choices are
-     * reloaded) and then enters reorder mode. Every other change is picked up in onResume through the change count.
+     * Two results matter. "Reorder tiles" in Launcher settings: Home rebuilds (the saved choices are reloaded) and
+     * then enters reorder mode. The gear menu's holiday or wallpaper list closed without a choice (RESULT_BACK): the
+     * gear menu opens again once Home has the window (reopenPendingGearMenu()). Every change is picked up in
+     * onResume through the change count. The Home button cancels the result, so nothing reopens then.
      */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == LAUNCHER_SETTINGS_REQUEST && resultCode == LauncherSettingsActivity.RESULT_BACK
+                && data != null) {
+            String pick = data.getStringExtra(LauncherSettingsActivity.EXTRA_PICK);
+            pendingGearRow = LauncherSettingsActivity.PICK_HOLIDAY.equals(pick)
+                    ? R.string.holiday_label : R.string.wallpaper_label;
+            return;
+        }
         if (requestCode == LAUNCHER_SETTINGS_REQUEST && resultCode == RESULT_OK
                 && data != null && data.getBooleanExtra(LauncherSettingsActivity.EXTRA_REORDER, false)) {
             getIntent().putExtra(LauncherSettingsActivity.EXTRA_REORDER, true);
@@ -1264,6 +1272,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 || !getIntent().getBooleanExtra(LauncherSettingsActivity.EXTRA_REORDER, false)) return;
         getIntent().removeExtra(LauncherSettingsActivity.EXTRA_REORDER);
         toggleReorder();
+    }
+
+    /** Called where startPendingSettingsReorder() is: the menu needs Home's window, with the tiles in place. */
+    private void reopenPendingGearMenu() {
+        if (pendingGearRow == 0 || !tilesReady || !hasWindowFocus() || isFinishing()
+                || openPopup != null || cardPrompt != null || reordering) return;
+        int row = pendingGearRow;
+        pendingGearRow = 0;
+        findViewById(R.id.btnSettings).requestFocus();   // closing the menu leaves focus on the gear
+        showGearMenu(row);
     }
 
     /** Rebuilds the tiles (and the module cards), then puts focus back where it was. */
@@ -1319,6 +1337,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // A newly installed app may have brought a card with it.
             tilesReady = true;
             startPendingSettingsReorder();
+            reopenPendingGearMenu();
             showCardPrompt();
         }
     }
@@ -1373,6 +1392,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             else focusTile(pos >= 0 ? pos : returnSlot);
             tilesReady = true;
             startPendingSettingsReorder();
+            reopenPendingGearMenu();
             showCardPrompt();
         });
     }
@@ -1415,6 +1435,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Nothing of ours stays on screen over another app; an undecided prompt simply returns next time.
         if (cardPrompt != null) cardPrompt.dismiss();
         if (appLibrary != null) appLibrary.close();
+        menuParent = null;   // leaving Home is not Back
         if (openPopup != null) openPopup.dismiss();
     }
 
@@ -1463,6 +1484,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (hasFocus) {
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
+            reopenPendingGearMenu();
             showCardPrompt();
         } else {
             cancelHoldOk();   // a dialog or another window took the remote while OK was held
@@ -1893,6 +1915,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onLibraryRequested() {
         if (appLibrary != null) appLibrary.close();
+        menuParent = null;
         if (openPopup != null) openPopup.dismiss();
         libraryFocusPending = false;
         libraryFromTopBar = false;
@@ -2669,30 +2692,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             lp.bottomMargin = 0;
             column.setLayoutParams(lp);
         }
-        LinearLayout buttons = findViewById(R.id.topButtons);
-        RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) buttons.getLayoutParams();
-        lp.addRule(RelativeLayout.ALIGN_TOP, R.id.leftBlock);
-        lp.bottomMargin = 0;
-        buttons.setLayoutParams(lp);
-        buttons.setGravity(Gravity.CENTER_VERTICAL);
-    }
-
-    /** With the date below, keep the icons beside the clock rather than beside the last date line. */
-    private void alignDateBelowIconsWithClock() {
-        View clock = findViewById(R.id.clock);
-        View clockRow = (View) clock.getParent();
-        LinearLayout buttons = findViewById(R.id.topButtons);
-        RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) buttons.getLayoutParams();
-        lp.addRule(RelativeLayout.ALIGN_TOP, R.id.leftBlock);
-        lp.removeRule(RelativeLayout.ALIGN_BOTTOM);
-        lp.topMargin = 0;
-        lp.bottomMargin = 0;
-        buttons.setLayoutParams(lp);
-        // Either side can be laid out first; update after both without requesting another layout mid-pass.
-        Runnable align = () -> buttons.setTranslationY(clockRow.getTop() + clock.getTop()
-                + (clock.getHeight() - buttons.getHeight()) / 2f);
-        clockRow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> align.run());
-        buttons.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> align.run());
     }
 
     /** The first top-bar button after Inputs that is shown, in bar order (top_bar_apps, the network pill, ...); Settings is always there. */
@@ -3161,6 +3160,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (icon != wifiIcon) {
             wifiIcon = icon;
             btnWifi.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+            if (wifiIconOnly) shadowIcon(btnWifi);
         }
         ColorStateList tint = online ? wifiOnlineTint : wifiPlainTint;
         // wifi_status_warnings: orange while connected but not validated (a captive portal), red while offline.
@@ -3174,8 +3174,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean iconOnlyButtons;
     /** config.xml top_menu: Inputs, Wi-Fi and Settings folded into one gear. */
     private boolean topMenu;
-    /** show_inputs_pill as configured: top_menu clears showInputsPill, so its Inputs row reads this. */
-    private boolean showInputsMenuRow = true;
     private boolean launcherSettingsButton;
     /** icon_only_buttons without wifi_label_width: the Wi-Fi pill shows no network name. */
     private boolean wifiIconOnly;
@@ -3190,7 +3188,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** The open library came from the VPN pill (vpn_pill, no VPN app): closing it returns there while the pill still shows. */
     private boolean libraryFromVpnPill;
 
-    /** Turns a labelled top pill into the round TopButtonIcon shape: no text, the icon centred by even padding. */
     /** The Channel logo app: its activity turns the signal readings on, its provider says whether they are. */
     private static final String SIGNAL_APP = "local.channellogo";
     private static final String SIGNAL_STATE = "content://" + SIGNAL_APP + ".state";
@@ -3233,14 +3230,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private ContentObserver signalObserver;
 
+    /**
+     * Turns a labelled top pill into the round TopButtonIcon shape: no text, the icon centred by even padding, no
+     * background until it is focused, and a drop shadow under the icon.
+     */
     private void makeIconOnly(TextView pill) {
         pill.setContentDescription(pill.getText());
         pill.setText(null);
         pill.setMaxWidth(Integer.MAX_VALUE);
+        pill.setBackgroundResource(R.drawable.top_button_bg);
         int pad = Math.round(10 * density);
         pill.setPaddingRelative(pad, 0, pad, 0);
         pill.setCompoundDrawablePadding(0);
-        pill.getLayoutParams().width = Math.round(42 * density);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) pill.getLayoutParams();
+        lp.width = Math.round(42 * density);
+        lp.setMarginStart(Math.round(4 * density));
+        shadowIcon(pill);
+    }
+
+    /** Puts a drop shadow under a button's start icon, which keeps its size and the button's tint. */
+    private void shadowIcon(TextView button) {
+        if (button == null) return;
+        Drawable icon = button.getCompoundDrawablesRelative()[0];
+        if (icon == null) return;
+        Drawable shadowed = IconShadow.of(icon, density);
+        if (shadowed != icon) button.setCompoundDrawablesRelativeWithIntrinsicBounds(shadowed, null, null, null);
     }
 
     // ---- holiday theme -----------------------------------------------------------------------------
@@ -3252,11 +3266,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void colourPills() {
         int accent = festival.accentColor(), light = liftTowardsWhite(accent, 0.35f);
         int[] focused = {android.R.attr.state_focused}, on = {android.R.attr.state_activated};
-        int[][] states = {focused, on, new int[0]};
+        int[] focusedOn = {android.R.attr.state_focused, android.R.attr.state_activated};
+        // Focused and switched on comes first: a button can keep its own ink for both at once (the signal icon).
+        int[][] states = {focusedOn, focused, on, new int[0]};
         // Multiplied, white leaves the background as drawn.
-        ColorStateList glassTint = new ColorStateList(states, new int[]{Color.WHITE, Color.WHITE, accent});
+        ColorStateList glassTint = new ColorStateList(states, new int[]{Color.WHITE, Color.WHITE, Color.WHITE, accent});
         List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnReorder, btnLibraryTop,
-                findViewById(R.id.btnLook), findViewById(R.id.btnSettings), findViewById(R.id.btnSignal)));
+                findViewById(R.id.btnSettings), findViewById(R.id.btnSignal)));
         pills.addAll(topAppButtons);
         for (View view : pills) {
             view.setBackgroundTintMode(PorterDuff.Mode.MULTIPLY);
@@ -3264,8 +3280,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             TextView pill = (TextView) view;
             ColorStateList plain = pill.getCompoundDrawableTintList();
             if (plain == null) continue;   // a top_bar_apps logo keeps its own colours
-            ColorStateList ink = new ColorStateList(states, new int[]{plain.getColorForState(focused, Color.BLACK),
-                    plain.getColorForState(on, Color.WHITE), light});
+            ColorStateList ink = new ColorStateList(states, new int[]{plain.getColorForState(focusedOn, Color.BLACK),
+                    plain.getColorForState(focused, Color.BLACK), plain.getColorForState(on, Color.WHITE), light});
             pill.setTextColor(ink);
             if (view == btnWifi && wifiOnlineTint != null) continue;
             pill.setCompoundDrawableTintList(ink);
@@ -3335,6 +3351,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 btnVpn.setBackground(up ? VpnBadge.pillBackground(true, density) : vpnPlainBackground.newDrawable());
                 btnVpn.setCompoundDrawablesRelativeWithIntrinsicBounds(VpnBadge.iconOnlyLock(up), 0, 0, 0);
                 btnVpn.setCompoundDrawableTintList(up ? ink : vpnPlainInk);
+                if (!up) shadowIcon(btnVpn);
                 btnVpn.setVisibility(View.VISIBLE);
                 return;
             }
@@ -3359,19 +3376,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             btnInputs.setVisibility(View.GONE);
             return;
         }
+        btnInputs.setVisibility(hasInputs() ? View.VISIBLE : View.GONE);
+    }
+
+    /** Whether the Inputs menu would have anything to list. */
+    private boolean hasInputs() {
         boolean any = liveTvIntent() != null || !sourcePanelService.isEmpty()
                 || (coocaaSources && !CoocaaSources.list(this).isEmpty());
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (!any && tim != null) {
             for (TvInputInfo info : tim.getTvInputList()) {
                 // Inputs hidden in Settings > Inputs are left out of the menu, so they don't count here either.
-                if (info.isPassthroughInput() && !info.isHidden(this)) {
+                if (info.isPassthroughInput() && !info.isHidden(this) && !InputNames.isArc(info.getId())) {
                     any = true;
                     break;
                 }
             }
         }
-        btnInputs.setVisibility(any ? View.VISIBLE : View.GONE);
+        return any;
+    }
+
+    /** The Inputs list hangs under the gear when the Inputs pill is switched off (top_menu, show_inputs_pill). */
+    private boolean inputsUnderGear() {
+        return topMenu || !showInputsPill;
     }
 
     /** boot_to_live_tv, or the Open on start app: the first time Home comes up after the TV starts, open that app
@@ -3551,8 +3578,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return component != null ? new Intent().setComponent(component) : new Intent(inputAction);
     }
 
-    /** Dropdown menu under the Inputs pill: HDMI ports (with connection state), AV and Live TV. */
+    /** The Inputs list on its own, from its pill or the remote: Back just closes it. */
     private void showInputs() {
+        showInputs(null);
+    }
+
+    /**
+     * Dropdown menu under the Inputs pill: HDMI ports (with connection state), AV and Live TV.
+     *
+     * @param backTo reopens the menu this list was opened from when Back closes it, or null.
+     */
+    private void showInputs(Runnable backTo) {
         // A configured source panel and no Live TV row to offer next to it: the panel is the whole menu.
         // The BYINTEK U4 needs this, as its TvInputManager lists three HDMI ports and an AV input it doesn't have.
         List<CoocaaSources.Source> coocaa = coocaaSources ? CoocaaSources.list(this) : Collections.emptyList();
@@ -3560,10 +3596,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             openSourcePanel();
             return;
         }
-        // top_menu: the pill is gone, so the list hangs under the gear, growing inward from the right.
-        // Read the switch, not the pill: show_inputs_pill=false hides the pill too, and there the list
-        // keeps its usual place.
-        boolean underGear = topMenu;
+        // Without the pill (top_menu, show_inputs_pill=false) the list hangs under the gear, growing inward from
+        // the screen's edge.
+        boolean underGear = inputsUnderGear();
         View anchor = findViewById(underGear ? R.id.btnSettings : R.id.btnInputs);
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
@@ -3584,6 +3619,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         boolean tunerIsAnalog = false;
         if (tim != null) {
             List<TvInputInfo> inputs = new ArrayList<>(tim.getTvInputList());
+            inputs.removeIf(info -> InputNames.isArc(info.getId()));   // no row, and not a port to count
             // HDMI ports first in port order, then AV and the rest.
             Collections.sort(inputs, (a, b) -> {
                 boolean ha = a.getType() == TvInputInfo.TYPE_HDMI, hb = b.getType() == TvInputInfo.TYPE_HDMI;
@@ -3754,6 +3790,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         popup.setWidth(Math.max(width, Math.min(panel.getMeasuredWidth(), (int) (360 * density))));
 
         int alignment = getResources().getBoolean(R.bool.rtl_menu_bar) != underGear ? Gravity.END : Gravity.START;
+        menuParent = backTo;
         dropIn(popup, panel, anchor, alignment);
         for (int i = 0; i < rows.getChildCount(); i++) {
             View child = rows.getChildAt(i);
@@ -3774,6 +3811,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         popup.setElevation(0f);
         popup.setOnDismissListener(() -> {
             if (openPopup == popup) openPopup = null;
+            Runnable parent = menuParent;
+            menuParent = null;
+            if (parent != null) root.post(() -> {
+                if (isFinishing() || !resumed || openPopup != null || cardPrompt != null) return;
+                findViewById(R.id.btnSettings).requestFocus();   // closing the menu leaves focus on the gear
+                parent.run();
+            });
+        });
+        // A touch or click outside closes the menu too, and that is not Back.
+        popup.setTouchInterceptor((v, event) -> {
+            boolean outside = event.getActionMasked() == MotionEvent.ACTION_OUTSIDE
+                    || event.getActionMasked() == MotionEvent.ACTION_DOWN && (event.getX() < 0 || event.getY() < 0
+                    || event.getX() >= v.getWidth() || event.getY() >= v.getHeight());
+            if (outside) menuParent = null;
+            return false;
         });
         openPopup = popup;
         return popup;
@@ -3819,6 +3871,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             dot.setVisibility(View.GONE);
         }
         row.setOnClickListener(v -> {
+            menuParent = null;
             popup.dismiss();
             action.run();
         });
@@ -3826,16 +3879,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return row;
     }
 
+    /** Focuses the row tagged with this title's string id, or the first row when there is none (0). */
+    private static void focusMenuRow(LinearLayout rows, int focusRow) {
+        View row = focusRow == 0 ? null : rows.findViewWithTag(focusRow);
+        (row != null ? row : rows.getChildAt(0)).requestFocus();
+    }
+
     // ---- launcher settings and module cards -------------------------------------------------------
 
-    /** top_menu: the gear's dropdown, standing in for the Inputs, Wi-Fi and Settings pills. */
-    private void showTopMenu() {
+    /**
+     * top_menu: the gear's dropdown, standing in for the Inputs, Wi-Fi and Settings pills.
+     *
+     * @param focusRow the string id of the row to focus, 0 for the first one.
+     */
+    private void showTopMenu(int focusRow) {
         View anchor = findViewById(R.id.btnSettings);
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (220 * density));
         // Inputs opens its own list once this one has closed.
-        if (showInputsMenuRow) addInputRow(rows, popup, R.drawable.ic_input, getString(R.string.inputs), -1, () -> root.post(this::showInputs));
+        if (hasInputs()) addInputRow(rows, popup, R.drawable.ic_input, getString(R.string.inputs), -1,
+                () -> root.post(() -> showInputs(() -> showTopMenu(R.string.inputs)))).setTag(R.string.inputs);
         addInputRow(rows, popup, R.drawable.ic_wifi, getString(R.string.quick_network), -1, this::openNetworkPill);
         CharSequence network = wifiIconOnly ? btnWifi.getContentDescription() : btnWifi.getText();
         if (!TextUtils.isEmpty(network)) {
@@ -3854,11 +3918,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         popup.setWidth(Math.max((int) (220 * density), Math.min(panel.getMeasuredWidth(), (int) (360 * density))));
         dropIn(popup, panel, anchor, getResources().getBoolean(R.bool.rtl_menu_bar) ? Gravity.START : Gravity.END);
-        rows.getChildAt(0).requestFocus();
+        focusMenuRow(rows, focusRow);
     }
 
-    /** The palette button: straight to the wallpaper or holiday theme list, or to all of Launcher settings. */
-    private void showLookMenu(View anchor) {
+    /**
+     * The gear's dropdown: straight to the holiday theme or wallpaper list, the Inputs list while there is no
+     * Inputs pill on screen, all of Launcher settings, or the TV's system settings.
+     *
+     * @param focusRow the string id of the row to focus, 0 for the first one.
+     */
+    private void showGearMenu(int focusRow) {
+        View anchor = findViewById(R.id.btnSettings);
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
@@ -3866,11 +3936,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 () -> openLauncherSettings(LauncherSettingsActivity.PICK_HOLIDAY));
         addSettingsMenuRow(rows, popup, R.string.wallpaper_label,
                 () -> openLauncherSettings(LauncherSettingsActivity.PICK_WALLPAPER));
+        // Inputs opens its own list once this one has closed.
+        if (btnInputs.getVisibility() != View.VISIBLE && hasInputs()) {
+            addSettingsMenuRow(rows, popup, R.string.inputs,
+                    () -> root.post(() -> showInputs(() -> showGearMenu(R.string.inputs))));
+        }
         addSettingsMenuRow(rows, popup, R.string.launcher_settings, () -> openLauncherSettings(null));
+        addSettingsMenuRow(rows, popup, R.string.system_settings,
+                () -> open(systemIntent(Settings.ACTION_SETTINGS)));
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         popup.setWidth(Math.max((int) (200 * density), panel.getMeasuredWidth()));
         dropIn(popup, panel, anchor, getResources().getBoolean(R.bool.rtl_menu_bar) ? Gravity.START : Gravity.END);
-        rows.getChildAt(0).requestFocus();
+        focusMenuRow(rows, focusRow);
     }
 
     private void openLauncherSettings(String pick) {
@@ -3878,8 +3955,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 .putExtra(LauncherSettingsActivity.EXTRA_PICK, pick), LAUNCHER_SETTINGS_REQUEST);
     }
 
-    /** The header opens launcher settings directly; hold OK keeps the extra home actions available. */
-    private void showSettingsMenu() {
+    /**
+     * OK on the gear opens its dropdown (showGearMenu()); hold OK keeps the extra home actions available.
+     *
+     * @param focusRow the string id of the row to focus, 0 for the first one.
+     */
+    private void showSettingsMenu(int focusRow) {
         View anchor = findViewById(R.id.btnSettings);
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
@@ -3905,7 +3986,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Hebrew puts Settings at the left of the header: grow the menu inward from it.
         dropIn(popup, panel, anchor, getResources().getBoolean(R.bool.rtl_menu_bar)
                 ? Gravity.START : Gravity.END);
-        rows.getChildAt(0).requestFocus();
+        focusMenuRow(rows, focusRow);
     }
 
     /** A tile configured with launch_actions "input:<id>" (config.xml): switch to that TV input directly,
@@ -4066,7 +4147,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         row.findViewById(R.id.status).setVisibility(View.GONE);
         ((TextView) row.findViewById(R.id.title)).setText(title);
+        row.setTag(title);   // focusMenuRow() finds the row again by it
         row.setOnClickListener(v -> {
+            menuParent = null;
             popup.dismiss();
             action.run();
         });
@@ -4081,6 +4164,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             boolean activate = pressed[0];
             pressed[0] = false;
             if (activate) {
+                menuParent = null;
                 popup.dismiss();
                 action.run();
             }
@@ -4096,7 +4180,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void showCardPrompt() {
         if (!moduleCards || !tilesReady || promptsPaused || cardPrompt != null || !hasWindowFocus() || isFinishing()
-                || reordering) return;
+                || reordering || openPopup != null) return;
         if (cards.isEmpty() || !CardFeature.working()) return;
         CardFeature.run(() -> {
             showCardPromptNow();
@@ -4243,6 +4327,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int room = root.getHeight() - (at[1] + anchor.getHeight()) - (int) (34 * density);
         popup.setHeight(Math.min(panel.getMeasuredHeight(), Math.max(room, (int) (120 * density))));
         // Hebrew places Settings on the left: align the outer panel inward, like its parent menu.
+        menuParent = () -> showSettingsMenu(R.string.module_cards);   // the hold-OK menu is the only way here
         dropIn(popup, panel, anchor, getResources().getBoolean(R.bool.rtl_menu_bar)
                 ? Gravity.START : Gravity.END);
         rows.getChildAt(0).requestFocus();
