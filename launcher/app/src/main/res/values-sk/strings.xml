@@ -6,7 +6,6 @@
     <string name="settings">Nastavenia</string>
     <string name="choose_input">Vstupy</string>
     <string name="connected">Pripojené</string>
-    <string name="standby">Pohotovostný režim</string>
     <string name="not_connected">Žiadne zariadenie</string>
     <string name="live_tv">Televízia</string>
     <string name="no_inputs">Nenašli sa žiadne vstupy</string>
@@ -35,8 +34,6 @@
     <string name="launcher_settings">Nastavenia spúšťača</string>
     <string name="native_settings">Systémové nastavenia</string>
     <string name="columns_label">Aplikácií v riadku</string>
-    <string name="rows_below_dock_label">Riadky pod dokom</string>
-    <string name="dock_opacity_label">Nepriehľadnosť doku</string>
     <string name="wallpaper_label">Tapeta</string>
     <string name="wallpaper_state">Tapeta: %1$s</string>
     <string name="wallpaper_none">Žiadna</string>
@@ -44,10 +41,8 @@
     <string name="wallpaper_theme_default">Podľa témy</string>
     <string name="animations_state">Animácie: %1$s</string>
     <string name="advanced_effects">Pokročilé efekty</string>
-    <string name="advanced_effects_state">Pokročilé efekty: %1$s</string>
     <string name="open_on_start_label">Otvoriť po spustení</string>
     <string name="open_on_start_state">Otvoriť po spustení: %1$s</string>
-    <string name="advanced_effects_warning">Pridá zdvihnutú dlaždicu, priblíženie ikony a plynulé prechody farieb. Môže zvýšiť spotrebu pamäte; skutočný rozdiel závisí od televízora.</string>
     <string name="follow_theme">Podľa témy (zrušiť voľby na TV)</string>
     <string name="follow_theme_hint">Použije nastavenia rozloženia a pohybu z aktuálnej témy alebo predvolené. Odoslanie alebo obnovenie témy zruší aj voľby urobené na televízore.</string>
     <string name="tv_settings">Systémové nastavenia TV</string>
@@ -57,7 +52,6 @@
     <string name="quick_apps_hint">Znova zapnúť</string>
     <string name="on">Zapnuté</string>
     <string name="off">Vypnuté</string>
-    <string name="enable">Zapnúť</string>
     <string name="input_key_service_description">Po stlačení tlačidla Vstup na ovládači otvorí prepínač vstupov.</string>
     <string name="home_key_name">Tlačidlo Domov</string>
     <string name="home_key_description">Tlačidlo Domov na ovládači otvorí tento spúšťač.</string>

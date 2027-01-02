@@ -27,11 +27,6 @@ https://creativecommons.org/licenses/by/4.0/ · CC BY-SA 4.0 https://creativecom
 The pictures' names, authors and licences are listed here and in `wallpapers/captions.txt`; this theme keeps
 `wallpaper_captions` off, so nothing is written over the picture.
 
-The launcher's Halloween icons (the jack-o'-lantern on the network pill, lit and dark, the bat on Inputs and in the
-first-Home flight, the ghost on Settings) are from Microsoft's Fluent Emoji 3D, MIT licence, Copyright (c)
-Microsoft Corporation: https://github.com/microsoft/fluentui-emoji. The lit and dark pumpkins are the same picture
-with the carved face recoloured; see `launcher/ICONS-LICENSE-FLUENT-EMOJI.txt`.
-
 `screenshot.jpg` is Home on a real TV with this theme pushed, cut to 1280x720 from the same capture the README
 card shows at 1920x1080 (`docs/new-home-halloween.jpg`), on the Xiaomi Mi TV 4A (MiTV-MOOQ1, Android 10) that
 `addons/haunted/README.md` records its test on. It was a mock-up, built from the first wallpaper and app tiles cut
