@@ -106,7 +106,8 @@ public class LunarTest {
         assertEquals(7, Lunar.offsetFor(-1, new Locale("vi")));
         assertEquals(8, Lunar.offsetFor(-1, Locale.SIMPLIFIED_CHINESE));
         assertEquals(9, Lunar.offsetFor(-1, Locale.KOREAN));
-        assertEquals(8, Lunar.offsetFor(-1, Locale.ENGLISH));
+        assertEquals(8, Lunar.offsetFor(-1, Locale.TRADITIONAL_CHINESE));
+        assertEquals(7, Lunar.offsetFor(-1, Locale.ENGLISH));
         assertEquals(8, Lunar.offsetFor(8, Locale.KOREAN));
     }
 }

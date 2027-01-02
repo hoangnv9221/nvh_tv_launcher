@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- lunar_date (config.json, off by default): the lunisolar date under the date. Translated where the
-     calendar is used (ko, vi, zh-rCN, zh-rTW); other locales show the English names on purpose. -->
+     calendar is used (ko, vi, zh-rCN, zh-rTW); other locales show the English names on purpose.
+     The English names follow the Vietnamese zodiac: Buffalo (Sửu) and Cat (Mão), not Ox and Rabbit. The stems
+     are given by their element, two to each: Giáp and Ất are Wood, Bính and Đinh Fire, and so on. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="lunar_date_format">Lunar %1$d/%2$s · %3$s</string>
     <string name="lunar_month_leap">%1$d (leap)</string>
     <string name="lunar_year">Year of the %2$s</string>
     <string-array name="lunar_stems">
-        <item>Jia</item><item>Yi</item><item>Bing</item><item>Ding</item><item>Wu</item>
-        <item>Ji</item><item>Geng</item><item>Xin</item><item>Ren</item><item>Gui</item>
+        <item>Wood</item><item>Wood</item><item>Fire</item><item>Fire</item><item>Earth</item>
+        <item>Earth</item><item>Metal</item><item>Metal</item><item>Water</item><item>Water</item>
     </string-array>
     <string-array name="lunar_branches">
-        <item>Rat</item><item>Ox</item><item>Tiger</item><item>Rabbit</item><item>Dragon</item><item>Snake</item>
+        <item>Rat</item><item>Buffalo</item><item>Tiger</item><item>Cat</item><item>Dragon</item><item>Snake</item>
         <item>Horse</item><item>Goat</item><item>Monkey</item><item>Rooster</item><item>Dog</item><item>Pig</item>
     </string-array>
 </resources>
